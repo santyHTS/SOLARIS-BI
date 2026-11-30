@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- El sol de SOLARIS (la «O» del logotipo, _MarcaSolaris): núcleo naranja y su órbita. Icono de la pestaña (02/10/2026). -->
+  <defs>
+    <radialGradient id="nucleo" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#ffc27a"/>
+      <stop offset=".45" stop-color="#f7861c"/>
+      <stop offset="1" stop-color="#e2570a"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="32" rx="29" ry="10" fill="none" stroke="#f16e00" stroke-width="4.2" stroke-opacity=".55" transform="rotate(-38 32 32)"/>
+  <circle cx="32" cy="32" r="16.5" fill="url(#nucleo)"/>
+  <path d="M3 32 A29 10 0 0 0 61 32" fill="none" stroke="#f7861c" stroke-width="4.2" stroke-linecap="round" transform="rotate(-38 32 32)"/>
+  <circle cx="53.5" cy="11" r="4.2" fill="#f7861c"/>
+</svg>

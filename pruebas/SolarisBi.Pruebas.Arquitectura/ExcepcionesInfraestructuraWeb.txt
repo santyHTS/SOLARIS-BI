@@ -1,0 +1,55 @@
+# Dependencias concretas de Infraestructura heredadas en Web.
+Endpoints/AuthEndpoints.cs | using SolarisBi.Infraestructura.Persistencia;
+Endpoints/AuthEndpoints.cs | public record InicializarPeticion(string Usuario, string Nombre, string Contrasena);
+Endpoints/AuthEndpoints.cs | g.MapGet("/estado", async (BiContexto db, HttpContext ctx, IWebHostEnvironment env, IConfiguration cfg) =>
+Endpoints/AuthEndpoints.cs | g.MapPost("/entrar-local", async (BiContexto db, HttpContext ctx, IWebHostEnvironment env, IConfiguration cfg) =>
+Endpoints/AuthEndpoints.cs | g.MapPost("/inicializar", async (InicializarPeticion p, BiContexto db, IHasheadorContrasena h, HttpContext ctx) =>
+Endpoints/AuthEndpoints.cs | NombreVisible = string.IsNullOrWhiteSpace(p.Nombre) ? p.Usuario : p.Nombre.Trim(),
+Endpoints/AuthEndpoints.cs | g.MapPost("/entrar", async (EntrarPeticion p, BiContexto db, IHasheadorContrasena h, HttpContext ctx) =>
+Endpoints/ConexionesEndpoints.cs | using SolarisBi.Infraestructura.Conexiones;
+Endpoints/ConexionesEndpoints.cs | public record ConexionPeticion(string Nombre, TipoConexion Tipo, Dictionary<string, string>? Parametros, Dictionary<string, string>? Secretos);
+Endpoints/ConexionesEndpoints.cs | public record EditarConexionPeticion(string Nombre, TipoConexion Tipo, Dictionary<string, string>? Parametros,
+Endpoints/ConexionesEndpoints.cs | public record ConsultaPeticion(string? Nombre, string? Consulta);
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/tipos", (ServicioConexiones s) => Results.Ok(s.Tipos.Select(c => new
+Endpoints/ConexionesEndpoints.cs | { tipo = c.Tipo.ToString(), nombre = c.Nombre, campos = c.Campos, limitaciones = c.Limitaciones })));
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/", async (bool? gestion, ServicioConexiones s, ClaimsPrincipal u) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/pendientes", async (ServicioConexiones s, ClaimsPrincipal u) => PuedeRevisar(u)
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/{id:int}/aprobar", (int id, RevisionPeticion p, AprobacionOrigenes a, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/{id:int}/rechazar", (int id, RevisionPeticion p, AprobacionOrigenes a, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/{id:int}/retirar", (int id, RevisionPeticion p, AprobacionOrigenes a, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/{id:int}/pendiente/vista-previa", (int id, int revision, ServicioConexiones s, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/origenes", (ServicioConexiones s, ClaimsPrincipal u) => Results.Ok(s.Origenes()));
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/dsn", (ServicioConexiones s, ClaimsPrincipal u) => Results.Ok(s.NombresDsn()));
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/", (ConexionPeticion p, ServicioConexiones s, ClaimsPrincipal u) =>
+Endpoints/ConexionesEndpoints.cs | Controlado(async () => Results.Ok(await s.CrearAsync(new(p.Nombre, p.Tipo, p.Parametros, p.Secretos), u.Identity!.Name!, Id(u)))));
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/{id:int}/consulta", (int id, ConsultaPeticion p, ServicioConexiones s, ClaimsPrincipal u) =>
+Endpoints/ConexionesEndpoints.cs | Controlado(async () => Results.Ok(await s.CrearConsultaAsync(id, p.Nombre ?? "", p.Consulta ?? "", u.Identity!.Name!, Id(u),
+Endpoints/ConexionesEndpoints.cs | g.MapPut("/{id:int}", (int id, EditarConexionPeticion p, ServicioConexiones s, ClaimsPrincipal u) =>
+Endpoints/ConexionesEndpoints.cs | return await s.ActualizarAsync(id, new(p.Nombre, p.Tipo, p.Parametros, p.Secretos), u.Identity!.Name!, p.Revision, u.IsInRole("Administrador")) is { } v
+Endpoints/ConexionesEndpoints.cs | g.MapDelete("/{id:int}", (int id, ServicioConexiones s, ClaimsPrincipal u) =>
+Endpoints/ConexionesEndpoints.cs | g.MapPost("/probar", (ProbarPeticion p, ServicioConexiones s, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/{id:int}/objetos", (int id, ServicioConexiones s, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/{id:int}/columnas", (int id, string esquema, string nombre, ServicioConexiones s, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | g.MapGet("/{id:int}/vista-previa", (int id, string esquema, string nombre, int? filas, ServicioConexiones s, ClaimsPrincipal u, CancellationToken ct) =>
+Endpoints/ConexionesEndpoints.cs | static async Task<IResult> Resolver(int id, RevisionPeticion p, AprobacionOrigenes a, ClaimsPrincipal u,
+Endpoints/ConexionesEndpoints.cs | catch (ErrorValidacion e) { return Results.BadRequest(new { error = e.Message }); }
+Endpoints/ConexionesEndpoints.cs | catch (ConflictoEdicionOrigen e) { return Results.Conflict(new { error = e.Message }); }
+Endpoints/ConexionesEndpoints.cs | catch (ErrorOrigen e) { return Results.Json(new { error = "El origen de datos devolvió un error: " + Corto(e.Message) }, statusCode: 502); }
+Endpoints/EspecificacionesEndpoints.cs | using SolarisBi.Infraestructura.Persistencia;
+Endpoints/EspecificacionesEndpoints.cs | g.MapGet("/", async (BiContexto db) =>
+Endpoints/EspecificacionesEndpoints.cs | g.MapGet("/{id:int}", async (int id, BiContexto db) =>
+Endpoints/EspecificacionesEndpoints.cs | g.MapPost("/", async (ImportarPeticion p, IAnalizadorEspecificacion an, BiContexto db, ClaimsPrincipal user) =>
+Endpoints/ModelosEndpoints.cs | using SolarisBi.Aplicacion.Motor;
+Endpoints/PortalEndpoints.cs | using SolarisBi.Infraestructura.Conexiones;
+Endpoints/PortalEndpoints.cs | using SolarisBi.Infraestructura.Portal;
+Endpoints/PortalEndpoints.cs | app.MapGet("/api/portal", async (ServicioPortal s) => Results.Ok(await s.ListarAsync())).RequireAuthorization();
+Endpoints/PortalEndpoints.cs | g.MapPost("/", (DatosArea d, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | g.MapPut("/{id:int}", (int id, DatosArea d, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | g.MapDelete("/{id:int}", (int id, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | g.MapGet("/{id:int}/logo", async (int id, ServicioPortal s) =>
+Endpoints/PortalEndpoints.cs | g.MapPut("/{id:int}/logo", (int id, HttpRequest req, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | if (f.Length > ServicioPortal.MaxBytesLogo) return Results.BadRequest(new { error = "El logo no puede pesar más de 1 MB." });
+Endpoints/PortalEndpoints.cs | })).DisableAntiforgery().WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(ServicioPortal.MaxBytesLogo + 100_000));
+Endpoints/PortalEndpoints.cs | g.MapDelete("/{id:int}/logo", (int id, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | app.MapPut("/api/modelos/{id:int}/modulo", (int id, DatosModulo d, ServicioPortal s, ClaimsPrincipal u) =>
+Endpoints/PortalEndpoints.cs | catch (ErrorValidacion e) { return Results.BadRequest(new { error = e.Message }); }

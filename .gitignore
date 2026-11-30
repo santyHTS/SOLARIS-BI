@@ -1,0 +1,25 @@
+# Binarios y compilados
+bin/
+obj/
+node_modules/
+src/SolarisBi.Web/wwwroot/
+
+# Datos y secretos: nunca se versionan
+datos/
+*.db
+*.db-shm
+*.db-wal
+appsettings.Local.json
+appsettings.Production.json
+.env
+*.pfx
+
+# Configuración local de herramientas y copia suelta del resumen (la versionada está en ejemplos/)
+.claude/
+/SOLARIS-resumen.md
+
+# Paquetes de descarga
+entregas/
+
+# Datos de ejemplo generados localmente
+ejemplos/datos/

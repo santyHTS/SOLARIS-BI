@@ -1,0 +1,16 @@
+# Accesos heredados a EF. Al mover cada acceso, elimina su entrada.
+Endpoints/AuthEndpoints.cs | using Microsoft.EntityFrameworkCore;
+Endpoints/AuthEndpoints.cs | g.MapGet("/estado", async (BiContexto db, HttpContext ctx, IWebHostEnvironment env, IConfiguration cfg) =>
+Endpoints/AuthEndpoints.cs | g.MapPost("/entrar-local", async (BiContexto db, HttpContext ctx, IWebHostEnvironment env, IConfiguration cfg) =>
+Endpoints/AuthEndpoints.cs | g.MapPost("/inicializar", async (InicializarPeticion p, BiContexto db, IHasheadorContrasena h, HttpContext ctx) =>
+Endpoints/AuthEndpoints.cs | g.MapPost("/entrar", async (EntrarPeticion p, BiContexto db, IHasheadorContrasena h, HttpContext ctx) =>
+Endpoints/EspecificacionesEndpoints.cs | using Microsoft.EntityFrameworkCore;
+Endpoints/EspecificacionesEndpoints.cs | g.MapGet("/", async (BiContexto db) =>
+Endpoints/EspecificacionesEndpoints.cs | g.MapGet("/{id:int}", async (int id, BiContexto db) =>
+Endpoints/EspecificacionesEndpoints.cs | g.MapPost("/", async (ImportarPeticion p, IAnalizadorEspecificacion an, BiContexto db, ClaimsPrincipal user) =>
+Program.cs | using Microsoft.EntityFrameworkCore;
+Program.cs | builder.Services.AddDbContext<BiContexto>(o =>
+Program.cs | o.UseSqlite($"Data Source={Path.Combine(datos, "solaris-bi.db")}"));
+Program.cs | sp.GetRequiredService<BiContexto>(), sp.GetRequiredService<MotorDatos>(), carpetaLogos));
+Program.cs | sp.GetRequiredService<BiContexto>(), sp.GetRequiredService<IAlmacenSecretos>(),
+Program.cs | InicioBaseDatos.Preparar(scope.ServiceProvider.GetRequiredService<BiContexto>(), app.Logger);

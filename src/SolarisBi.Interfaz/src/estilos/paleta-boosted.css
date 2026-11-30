@@ -1,0 +1,119 @@
+/* Paleta Boosted 5.3 (Orange). Única fuente de color: nada fuera de estas variables.
+   Fuente: boosted.orange.com/docs/5.3/customize/color-palette y /color-theme */
+
+:root {
+  /* Capa 1 · paleta (scss/_color-palette.scss) */
+  --ods-orange-100: #ff7900; --ods-orange-200: #f16e00;
+  --ods-white-100: #fff; --ods-gray-100: #fafafa; --ods-gray-150: #f6f6f6;
+  --ods-gray-200: #eee; --ods-gray-300: #ddd; --ods-gray-400: #ccc; --ods-gray-500: #999;
+  --ods-gray-600: #666; --ods-gray-700: #595959; --ods-gray-800: #333; --ods-gray-900: #141414;
+  --ods-black-900: #000;
+  --ods-forest-100: #6c6; --ods-forest-200: #228722;
+  --ods-fire-100: #ff4d4d; --ods-fire-200: #cd3c14;
+  --ods-water-100: #69f; --ods-water-200: #4170d8;
+  --ods-sun-100: #fc0; --ods-sun-200: #8f7200;
+  --ods-blue-100: #b5e8f7; --ods-blue-200: #80ceef; --ods-blue-300: #4bb4e6;
+  --ods-blue-400: #3e9dd6; --ods-blue-500: #237eca; --ods-blue-600: #085ebd;
+  --ods-green-100: #b8ebd6; --ods-green-200: #84d5af; --ods-green-300: #50be87;
+  --ods-green-400: #27a971; --ods-green-500: #198c51; --ods-green-600: #0a6e31;
+  --ods-pink-100: #ffe8f7; --ods-pink-200: #ffceef; --ods-pink-300: #ffb4e6;
+  --ods-pink-400: #ff8ad4; --ods-pink-500: #d573bb; --ods-pink-600: #bc4d9a;
+  --ods-purple-100: #d9c2f0; --ods-purple-200: #c1a4e4; --ods-purple-300: #a885d8;
+  --ods-purple-400: #9373bd; --ods-purple-500: #6e4aa7; --ods-purple-600: #492191;
+  --ods-yellow-100: #fff6b6; --ods-yellow-200: #ffe45b; --ods-yellow-300: #ffd200;
+  --ods-yellow-400: #ffb400; --ods-yellow-500: #b98f11; --ods-yellow-600: #9d6e06;
+
+  /* Capa 2 · interfaz, tema claro (valores oficiales de Boosted) */
+  --s-acento: var(--ods-orange-200);
+  --s-acento-texto: var(--ods-black-900);
+  --s-superficie: var(--ods-white-100);
+  --s-fondo: var(--ods-gray-100);
+  --s-fondo-2: var(--ods-gray-200);
+  --s-texto: var(--ods-black-900);
+  --s-texto-suave: var(--ods-gray-600);
+  --s-borde: var(--ods-gray-400);
+  --s-borde-fuerte: var(--ods-black-900);
+  --s-activo: var(--ods-gray-300);
+  --s-foco-ext: var(--ods-black-900);
+  --s-foco-int: var(--ods-white-100);
+  --s-enlace-hover: var(--ods-orange-200);
+  --s-exito: var(--ods-forest-200);
+  --s-info: var(--ods-water-200);
+  --s-aviso: var(--ods-sun-100);
+  --s-error: var(--ods-fire-200);
+  --s-exito-fondo: var(--ods-green-100);
+  --s-aviso-fondo: var(--ods-yellow-100);
+  --s-error-fondo: var(--ods-pink-200);
+
+  /* Capa 3 · colores de datos (series de gráficas): colores de apoyo de Boosted */
+  --s-serie-1: var(--ods-orange-100);
+  --s-serie-2: var(--ods-blue-300);
+  --s-serie-3: var(--ods-green-300);
+  --s-serie-4: var(--ods-purple-300);
+  --s-serie-5: var(--ods-pink-300);
+  --s-serie-6: var(--ods-yellow-300);
+  /* En claro, líneas y bordes usan el tono 500 para llegar a 3:1 sobre blanco */
+  --s-serie-linea-1: var(--ods-orange-200);
+  --s-serie-linea-2: var(--ods-blue-500);
+  --s-serie-linea-3: var(--ods-green-500);
+  --s-serie-linea-4: var(--ods-purple-500);
+  --s-serie-linea-5: var(--ods-pink-600);
+  --s-serie-linea-6: var(--ods-yellow-500);
+
+  /* Series 7 a 12: otros tonos de las escalas, cuando hay más de seis */
+  --s-serie-7: var(--ods-blue-500);
+  --s-serie-8: var(--ods-green-600);
+  --s-serie-9: var(--ods-purple-500);
+  --s-serie-10: var(--ods-pink-600);
+  --s-serie-11: var(--ods-yellow-600);
+  --s-serie-12: var(--ods-gray-500);
+  /* Semáforo en pasteles de Boosted, siempre con icono y texto */
+  --s-semaforo-bueno: var(--ods-green-100);
+  --s-semaforo-medio: var(--ods-yellow-100);
+  --s-semaforo-malo: var(--ods-pink-200);
+  --s-semaforo-tinta: var(--ods-black-900);
+  /* Mapa de calor: escala azul, de menos a más */
+  --s-calor-0: var(--ods-white-100); --s-calor-1: var(--ods-blue-100); --s-calor-2: var(--ods-blue-200);
+  --s-calor-3: var(--ods-blue-300); --s-calor-4: var(--ods-blue-500); --s-calor-5: var(--ods-blue-600);
+  --s-calor-tinta: var(--ods-black-900); --s-calor-tinta-fuerte: var(--ods-white-100);
+  --s-sobre-serie: var(--ods-black-900);
+  --s-velo: rgba(0, 0, 0, .5);
+}
+
+:root[data-tema="oscuro"] {
+  --s-semaforo-bueno: var(--ods-green-600);
+  --s-semaforo-medio: var(--ods-yellow-600);
+  --s-semaforo-malo: var(--ods-pink-600);
+  --s-semaforo-tinta: var(--ods-white-100);
+  --s-calor-0: var(--ods-gray-900); --s-calor-1: var(--ods-gray-800); --s-calor-2: var(--ods-blue-600);
+  --s-calor-3: var(--ods-blue-500); --s-calor-4: var(--ods-blue-300); --s-calor-5: var(--ods-blue-200);
+  --s-calor-tinta: var(--ods-white-100); --s-calor-tinta-fuerte: var(--ods-black-900);
+}
+
+:root[data-tema="oscuro"] {
+  --s-acento: var(--ods-orange-100);
+  --s-superficie: var(--ods-gray-900);
+  --s-fondo: var(--ods-black-900);
+  --s-fondo-2: var(--ods-gray-800);
+  --s-texto: var(--ods-white-100);
+  --s-texto-suave: var(--ods-gray-500);
+  --s-borde: var(--ods-gray-600);
+  --s-borde-fuerte: var(--ods-white-100);
+  --s-activo: var(--ods-gray-600);
+  --s-foco-ext: var(--ods-white-100);
+  --s-foco-int: var(--ods-black-900);
+  --s-enlace-hover: var(--ods-orange-100);
+  --s-exito: var(--ods-forest-100);
+  --s-info: var(--ods-water-100);
+  --s-aviso: var(--ods-sun-100);
+  --s-error: var(--ods-fire-100);
+  --s-exito-fondo: var(--ods-green-600);
+  --s-aviso-fondo: var(--ods-yellow-600);
+  --s-error-fondo: var(--ods-pink-600);
+  --s-serie-linea-1: var(--ods-orange-100);
+  --s-serie-linea-2: var(--ods-blue-300);
+  --s-serie-linea-3: var(--ods-green-300);
+  --s-serie-linea-4: var(--ods-purple-300);
+  --s-serie-linea-5: var(--ods-pink-300);
+  --s-serie-linea-6: var(--ods-yellow-300);
+}

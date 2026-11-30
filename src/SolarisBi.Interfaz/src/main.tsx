@@ -1,0 +1,15 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./estilos/paleta-boosted.css";
+import "./estilos/app.css";
+import "./estilos/visuales.css";
+// Aspecto de SOLARIS: sin estas dos hojas vuelve la paleta Boosted.
+import "./estilos/tema-solaris.css";
+import "./estilos/solaris-piezas.css";
+import "./estilos/editor.css";
+import "./estilos/lienzo.css";
+import "./estilos/diagrama.css";
+import "./estilos/portal.css";
+import App from "./App";
+
+createRoot(document.getElementById("raiz")!).render(<StrictMode><App /></StrictMode>);

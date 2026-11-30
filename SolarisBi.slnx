@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/pruebas/">
+    <Project Path="pruebas/SolarisBi.Pruebas/SolarisBi.Pruebas.csproj" />
+    <Project Path="pruebas/SolarisBi.Pruebas.Arquitectura/SolarisBi.Pruebas.Arquitectura.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SolarisBi.Aplicacion/SolarisBi.Aplicacion.csproj" />
+    <Project Path="src/SolarisBi.Dominio/SolarisBi.Dominio.csproj" />
+    <Project Path="src/SolarisBi.Infraestructura/SolarisBi.Infraestructura.csproj" />
+    <Project Path="src/SolarisBi.Web/SolarisBi.Web.csproj" />
+  </Folder>
+</Solution>

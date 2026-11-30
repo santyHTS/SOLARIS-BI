@@ -1,0 +1,51 @@
+/* Diagrama de relaciones. Sin ningún color a mano. */
+.modo-relaciones { margin-bottom: 10px; }
+.diagrama { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.diagrama .aviso { margin: 0; }
+.diagrama-barra { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; align-items: center; font-size: 12.5px; }
+.diagrama-acciones { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.diagrama-zona { display: flex; gap: 12px; align-items: flex-start; }
+.diagrama-marco { flex: 1 1 0; min-width: 0; max-height: calc(100vh - 240px); min-height: 420px; overflow: auto; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.diagrama-capa { position: relative; transform-origin: 0 0; }
+.diagrama-lineas { position: absolute; top: 0; left: 0; overflow: visible; }
+
+.union { cursor: pointer; }
+.union-zona { fill: none; stroke: transparent; stroke-width: 14; }
+.union-linea { fill: none; stroke: var(--s-texto-suave); stroke-width: 1.6; }
+.union-punto { fill: var(--s-superficie); stroke: var(--s-texto-suave); stroke-width: 1.8; }
+.union-lado { fill: var(--s-texto-suave); font-size: 13px; font-weight: 700; }
+.union.inactiva .union-linea { stroke-dasharray: 6 5; }
+.union.invalida .union-linea, .union.invalida .union-punto { stroke: var(--s-error); }
+.union:hover .union-linea, .union.elegida .union-linea { stroke: var(--s-acento); stroke-width: 2.6; }
+.union:hover .union-punto, .union.elegida .union-punto { stroke: var(--s-acento); fill: var(--s-acento); }
+.union:focus-visible { outline: none; }
+.union:focus-visible .union-punto { stroke: var(--s-foco-ext); stroke-width: 4; }
+.union-nueva { fill: none; stroke: var(--s-acento); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+
+.tabla-diagrama { position: absolute; display: flex; flex-direction: column; background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); user-select: none; }
+.tabla-diagrama.moviendo { z-index: 5; border-color: var(--s-acento); }
+.tabla-diagrama-cab { height: 34px; padding: 0 10px; overflow: hidden; font: inherit; font-weight: 700; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: grab; touch-action: none; background: var(--s-thead); color: var(--s-thead-texto); border: 0; border-bottom: 2px solid var(--s-thead-borde); border-radius: var(--radio-sm) var(--radio-sm) 0 0; }
+.tabla-diagrama ul { margin: 0; padding: 6px 0; list-style: none; }
+.tabla-diagrama li { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 22px; padding: 0 10px; font-size: 12px; cursor: crosshair; touch-action: none; }
+.tabla-diagrama li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-diagrama li:hover { background: var(--s-fondo-2); }
+.tabla-diagrama li.usada { font-weight: 600; }
+.tabla-diagrama li i { flex: none; width: 8px; height: 8px; opacity: 0; border: 1.5px solid var(--s-acento); border-radius: 50%; }
+.tabla-diagrama li:hover i { opacity: 1; }
+.tabla-diagrama-mas { height: 22px; margin-bottom: 4px; padding: 0 10px; font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; background: none; color: var(--s-texto-suave); border: 0; }
+
+.ficha-relacion { flex: none; width: 270px; }
+.ficha-relacion header { display: flex; justify-content: space-between; align-items: center; }
+.ficha-relacion h3 { margin: 0; }
+.ficha-relacion dl { display: grid; gap: 1px; margin: 8px 0; font-size: 12.5px; }
+.ficha-relacion dt { color: var(--s-texto-suave); }
+.ficha-relacion dd { margin: 0 0 6px; overflow-wrap: anywhere; }
+.ficha-relacion select { width: 100%; min-width: 0; }
+.ficha-relacion .campo { grid-template-columns: minmax(0, 1fr); }
+.ficha-relacion-pie { display: flex; gap: 6px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .diagrama-zona { flex-direction: column; align-items: stretch; }
+  .diagrama-marco { flex: none; max-height: 70vh; }
+  .ficha-relacion { width: auto; }
+}

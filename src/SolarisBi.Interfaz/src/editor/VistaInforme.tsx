@@ -1,0 +1,238 @@
+import { useMemo, useState } from "react";
+import type { Catalogo, DefinicionModelo, Medida } from "../api";
+import { consultaDe } from "../visuales/consulta";
+import { MarcoVisual } from "../visuales/MarcoVisual";
+import { cambianCampos, filtrosPara, filtrosQueAlcanzan, hayFiltros, moverEnZona, olvidar, vistaVacia, type EstadoLienzo, type Vista } from "../visuales/pagina";
+import { tituloDe } from "../visuales/titulo";
+import type { TipoVisual, Visual } from "../visuales/tipos";
+import { BarraHerramientas } from "./BarraHerramientas";
+import { descargarCsv } from "./descargas";
+import { Franja } from "./Franja";
+import { IconoOrigen } from "./Iconos";
+import {
+  cajaAlCambiarTipo, cajasDe, cambiarCaja, colocar, duplicarPagina, enLienzo, organizar, paginaNueva, ponerCajas, siguienteNombre, visualNuevo, type Informe,
+} from "./informe";
+import { LienzoLibre } from "./LienzoLibre";
+import { ORIGENES, type ClaveOrigen } from "./origenes";
+import { Paginas } from "./Paginas";
+import { PanelConfiguracion, type TrabajoFormula } from "./PanelConfiguracion";
+import { PanelDatos } from "./PanelDatos";
+import { PanelFiltros } from "./PanelFiltros";
+import { ajustarSegmento, alternarElemento, elementosDe, leerArrastre, tipoPara, visualEfectivo, type Elemento } from "./pozos";
+import { ajustar, cajaInicial, compactar, type Caja, type Cajas } from "./rejilla";
+import { usePlegado } from "./usePlegado";
+
+type Props = {
+  modeloId: number;
+  /** Sube al guardar el modelo: así los gráficos se recalculan cuando cambia una medida. */
+  versionModelo: number;
+  def: DefinicionModelo; catalogo: Catalogo | null; cargado: boolean; sucio: boolean; ocupado: boolean;
+  informe: Informe; cambiarInforme: (f: (i: Informe) => Informe) => void;
+  paginaId: string; elegirPagina: (id: string) => void;
+  vistas: Record<string, Vista>; cambiarVista: (paginaId: string, f: (v: Vista) => Vista) => void;
+  puedeEditar: boolean;
+  alObtenerDatos: (origen?: ClaveOrigen) => void; alActualizar: () => void;
+  aplicarMedida: (m: Medida, esNueva: boolean, asignar?: () => void) => Promise<void>;
+};
+
+const FORMATO_ARRASTRE = "application/x-solaris-elemento";
+
+/** La vista «Informe»: configuración a la izquierda, herramientas y lienzo en el centro, y filtros y datos a la derecha. */
+export function VistaInforme(p: Props) {
+  const pagina = p.informe.paginas.find(x => x.id === p.paginaId) ?? p.informe.paginas[0];
+  const vista = p.vistas[pagina.id] ?? vistaVacia();
+  const estado: EstadoLienzo = { visuales: pagina.visuales, ...vista };
+  const [editando, setEditando] = useState<string | null>(null);
+  const [formula, setFormula] = useState<TrabajoFormula | null>(null);
+  const [sinConfig, plegarConfig, abrirConfig] = usePlegado("configuracion", 1100);
+  const [sinFiltros, plegarFiltros] = usePlegado("filtros", 760);
+  const [sinDatos, plegarDatos] = usePlegado("datos", 1600);
+  const elementos = useMemo(() => elementosDe(p.catalogo, p.def), [p.catalogo, p.def]);
+  const seleccionado = p.puedeEditar ? pagina.visuales.find(v => v.id === editando) ?? null : null;
+  const version = `${p.catalogo?.cargado ?? ""}|${p.versionModelo}`;
+  const conPagina = p.def.tablas.length > 0 && p.cargado;
+
+  const cambiarVisuales = (f: (l: Visual[]) => Visual[]) =>
+    p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === pagina.id ? { ...x, visuales: f(x.visuales) } : x)) }));
+  const ver = (f: (v: Vista) => Vista) => p.cambiarVista(pagina.id, f);
+
+  /** Al seleccionar un gráfico, el panel de la izquierda se abre y pasa a mostrar el suyo. */
+  function elegir(id: string | null) {
+    if (id !== editando) setFormula(null);
+    setEditando(id);
+    if (id) abrirConfig();
+  }
+  function trabajarFormula(t: TrabajoFormula | null) {
+    setFormula(t);
+    if (t) abrirConfig();
+  }
+
+  /** Al cambiar los campos de un visual, su selección, segmentación y nivel dejan de tener sentido. */
+  function actualizar(nuevo: Visual) {
+    const antes = pagina.visuales.find(x => x.id === nuevo.id);
+    if (!antes) return;
+    const v = ajustarSegmento(antes, nuevo, elementos);
+    if (cambianCampos(antes, v)) ver(x => olvidar(x, v.id));
+    cambiarVisuales(l => {
+      const resto = l.map(x => (x.id === v.id ? v : x));
+      if (antes.tipo === v.tipo || !enLienzo(v)) return resto;
+      // De filtro a gráfico no tenía sitio: se le busca uno.
+      if (!enLienzo(antes)) return colocar(resto.filter(x => x.id !== v.id), { ...v, caja: cajaInicial(v.tipo) });
+      return cambiarCaja(resto, v.id, cajaAlCambiarTipo(antes, v.tipo));
+    });
+  }
+  function anadir(v: Visual) {
+    cambiarVisuales(l => colocar(l, v));
+    elegir(v.id);
+  }
+  const nuevoCon = (tipo: TipoVisual, e: Elemento) => {
+    const vacio = visualNuevo(tipo);
+    return ajustarSegmento(vacio, alternarElemento(vacio, e), elementos);
+  };
+  const elegirElemento = (e: Elemento) => (seleccionado ? actualizar(alternarElemento(seleccionado, e)) : anadir(nuevoCon(tipoPara(e), e)));
+  function quitar(id: string) {
+    cambiarVisuales(l => ponerCajas(l.filter(x => x.id !== id), compactar(cajasDe(l.filter(x => x.id !== id)))));
+    ver(x => olvidar(x, id));
+    if (editando === id) elegir(null);
+  }
+  const colocarCajas = (id: string, cajas: Cajas) => cambiarVisuales(l => ponerCajas(l, compactar({ ...cajasDe(l), ...cajas }, id)));
+  const ponerCaja = (v: Visual, c: Caja) => cambiarVisuales(l => cambiarCaja(l, v.id, ajustar(c, v.tipo)));
+
+  const efectivo = (v: Visual) => visualEfectivo(v, vista.elecciones[v.id] ?? 0);
+
+  /** La lista de un filtro solo recibe los filtros que pueden llegar a su tabla. */
+  const filtrosDe = (v: Visual) => (v.tipo === "segmentacion" && v.categorias[0]
+    ? filtrosQueAlcanzan(filtrosPara(v.id, estado), v.categorias[0], p.def.relaciones)
+    : filtrosPara(v.id, estado));
+
+  const marco = (v: Visual) => (
+    <MarcoVisual key={v.id} modeloId={p.modeloId} version={version} def={p.def} v={v} filtros={filtrosDe(v)}
+      seleccion={vista.seleccion} alSeleccionar={s => ver(x => ({ ...x, seleccion: s }))}
+      elegidos={vista.segmentos[v.id] ?? []} alElegir={e => ver(x => ({ ...x, segmentos: { ...x.segmentos, [v.id]: e } }))}
+      ruta={vista.rutas[v.id] ?? []} alExplorar={r => ver(x => ({ ...x, rutas: { ...x.rutas, [v.id]: r } }))}
+      eleccion={vista.elecciones[v.id] ?? 0}
+      alElegirCampo={i => ver(x => ({ ...x, elecciones: { ...x.elecciones, [v.id]: i }, rutas: { ...x.rutas, [v.id]: [] }, seleccion: x.seleccion?.visualId === v.id ? null : x.seleccion }))}
+      puedeEditar={p.puedeEditar} editando={seleccionado?.id === v.id} alElegirVisual={() => elegir(v.id)}
+      alQuitar={() => quitar(v.id)} alSubir={d => cambiarVisuales(l => moverEnZona(l, v.id, d))} alSoltar={n => { actualizar(n); elegir(n.id); }} />
+  );
+
+  const delLienzo = pagina.visuales.filter(enLienzo);
+  const enPantalla = delLienzo.filter(v => !vista.ocultos.includes(v.id));
+  const segmentos = pagina.visuales.filter(v => !enLienzo(v));
+  const origen = vista.seleccion && pagina.visuales.find(v => v.id === vista.seleccion!.visualId);
+
+  const consultaDeVisual = (v: Visual) => consultaDe(efectivo(v), filtrosPara(v.id, estado), vista.rutas[v.id] ?? []);
+  const exportables = enPantalla.filter(v => v.tipo !== "texto" && consultaDeVisual(v)).map(v => ({ id: v.id, titulo: tituloDe(efectivo(v)) }));
+  async function exportar(id: string) {
+    const v = pagina.visuales.find(x => x.id === id);
+    const consulta = v && consultaDeVisual(v);
+    if (v && consulta) await descargarCsv(p.modeloId, consulta, tituloDe(efectivo(v)));
+  }
+
+  return (
+    <div className="informe" onKeyDown={e => { if (e.key === "Escape" && editando && !formula) elegir(null); }}>
+      {p.puedeEditar && (sinConfig
+        ? <Franja titulo="Configuración" lado="izquierda" abrir={plegarConfig} />
+        : <PanelConfiguracion modeloId={p.modeloId} version={version} def={p.def} elementos={elementos} informe={p.informe}
+            visual={seleccionado} efectivo={seleccionado ? efectivo(seleccionado) : null}
+            filtrosPagina={seleccionado ? filtrosPara(seleccionado.id, estado) : []} ruta={seleccionado ? vista.rutas[seleccionado.id] ?? [] : []}
+            visualesPagina={pagina.visuales} cambiar={actualizar} cambiarCaja={c => { if (seleccionado) ponerCaja(seleccionado, c); }}
+            elegirVisual={elegir} formula={formula} trabajarFormula={trabajarFormula} aplicarMedida={p.aplicarMedida} plegar={plegarConfig} />)}
+
+      <div className="informe-centro">
+        {p.puedeEditar && conPagina && (
+          <BarraHerramientas anadir={t => anadir(visualNuevo(t))} nuevaMedida={() => trabajarFormula({ modo: "crear" })}
+            organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0} />
+        )}
+        <Paginas paginas={p.informe.paginas} activa={pagina.id} puedeEditar={p.puedeEditar}
+          elegir={id => { elegir(null); p.elegirPagina(id); }}
+          anadir={() => { const n = paginaNueva(siguienteNombre(p.informe.paginas)); p.cambiarInforme(i => ({ paginas: [...i.paginas, n] })); elegir(null); p.elegirPagina(n.id); }}
+          renombrar={(id, nombre) => p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === id ? { ...x, nombre } : x)) }))}
+          duplicar={id => {
+            const original = p.informe.paginas.find(x => x.id === id);
+            if (!original) return;
+            const copia = duplicarPagina(original, p.informe.paginas);
+            p.cambiarInforme(i => ({ paginas: i.paginas.flatMap(x => (x.id === id ? [x, copia] : [x])) }));
+            elegir(null); p.elegirPagina(copia.id);
+          }}
+          eliminar={id => {
+            const quedan = p.informe.paginas.filter(x => x.id !== id);
+            if (!quedan.length) return;
+            p.cambiarInforme(() => ({ paginas: quedan }));
+            elegir(null); p.elegirPagina(quedan[0].id);
+          }} />
+
+        {p.def.tablas.length === 0 ? <SinTablas alObtenerDatos={p.puedeEditar ? p.alObtenerDatos : undefined} />
+          : !p.cargado ? (
+            <div className="tarjeta vacio">
+              <strong>{p.ocupado ? "Cargando los datos…" : "El modelo no tiene datos en memoria"}</strong>
+              <span className="suave">Los visuales se calculan con los datos cargados.</span>
+              {p.puedeEditar && <button type="button" className="btn principal" onClick={p.alActualizar} disabled={p.ocupado}>Actualizar datos</button>}
+            </div>
+          ) : (
+            <>
+              {p.sucio && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
+              <div className="informe-lienzo"
+                onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
+                onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
+                onDrop={e => {
+                  const x = p.puedeEditar ? leerArrastre(e.dataTransfer) : null;
+                  if (x) { e.preventDefault(); anadir(nuevoCon(tipoPara(x), x)); }
+                }}>
+                {origen && (
+                  <span className="chip-filtro" role="status">
+                    Filtrando por lo pulsado en «{tituloDe(efectivo(origen))}»
+                    <button type="button" className="btn compacto" aria-label="Quitar la selección" onClick={() => ver(x => ({ ...x, seleccion: null }))}>✕</button>
+                  </span>
+                )}
+                <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}>
+                  {marco}
+                </LienzoLibre>
+                {delLienzo.length === 0 && (
+                  <div className="vacio tarjeta lienzo-vacio">
+                    <strong>Esta página está vacía</strong>
+                    <span className="suave">{p.puedeEditar ? "Añade un gráfico con la barra de arriba, marca un campo en «Datos» o arrástralo hasta aquí." : "Todavía no tiene visuales."}</span>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+      </div>
+
+      {conPagina && (sinFiltros
+        ? <Franja titulo="Filtros" lado="derecha" filtro aviso={hayFiltros(vista)} abrir={plegarFiltros} />
+        : (
+          <PanelFiltros cuantos={segmentos.length} hayFiltros={hayFiltros(vista)} alBorrar={() => ver(x => ({ ...x, seleccion: null, segmentos: {} }))}
+            exportables={exportables} alExportar={exportar}
+            ocultables={delLienzo.map(v => ({ id: v.id, titulo: tituloDe(efectivo(v)), visible: !vista.ocultos.includes(v.id) }))}
+            alAlternar={id => ver(x => ({ ...x, ocultos: x.ocultos.includes(id) ? x.ocultos.filter(y => y !== id) : [...x.ocultos, id] }))}
+            alAnadir={p.puedeEditar ? () => anadir(visualNuevo("segmentacion")) : undefined} plegar={plegarFiltros}>
+            {segmentos.map(marco)}
+          </PanelFiltros>
+        ))}
+      {p.puedeEditar && (sinDatos
+        ? <Franja titulo="Datos" lado="derecha" abrir={plegarDatos} />
+        : <PanelDatos def={p.def} catalogo={p.catalogo} elementos={elementos} seleccionado={seleccionado} alElegir={elegirElemento}
+            alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />)}
+    </div>
+  );
+}
+
+/** Un modelo sin tablas: lo primero es traer datos. */
+function SinTablas({ alObtenerDatos }: { alObtenerDatos?: (o?: ClaveOrigen) => void }) {
+  if (!alObtenerDatos) return <div className="tarjeta vacio"><strong>Este modelo todavía no tiene datos</strong></div>;
+  return (
+    <div className="tarjeta vacio empezar">
+      <strong>Empieza obteniendo datos</strong>
+      <span className="suave">Elige de dónde vienen. Después podrás combinar tablas de varios orígenes.</span>
+      <div className="origenes">
+        {ORIGENES.filter(o => o.principal).map(o => (
+          <button key={o.clave} type="button" className="origen" onClick={() => alObtenerDatos(o.clave)}>
+            <IconoOrigen origen={o.clave} /><strong>{o.nombre}</strong><span className="suave">{o.descripcion}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn" onClick={() => alObtenerDatos()}>Más orígenes y conexiones guardadas…</button>
+    </div>
+  );
+}

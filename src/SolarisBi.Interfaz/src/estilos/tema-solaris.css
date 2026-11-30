@@ -1,0 +1,74 @@
+/* =============================================================================
+   TEMA SOLARIS — solo tokens. Valores tomados de las hojas de SOLARIS (tema.css, reporte.css) y de su guía de estilos.
+   Va después de paleta-boosted.css y la sustituye. Para volver a Boosted: quitar en main.tsx esta hoja y solaris-piezas.css.
+   ============================================================================= */
+:root {
+  color-scheme: light;
+  --s-acento: #f16e00; --s-acento-osc: #cc5e00; --s-acento-texto: #141414; --s-acento-sutil: rgba(241, 110, 0, .07);
+  --s-fondo: #f4f6f9; --s-superficie: #ffffff; --s-superficie-2: #f7f8fa; --s-fondo-2: #eef1f5; --s-activo: #eef1f5;
+  --s-borde: #e2e6ec; --s-borde-fuerte: #cdd3dd;
+  --s-texto: #121826; --s-texto-suave: #535c6d; --s-texto-tenue: #8890a0;
+  --s-foco-ext: #f16e00; --s-foco-int: transparent; --s-enlace-hover: #cc5e00;
+  --s-cab-fondo: rgba(255, 255, 255, .84); --s-cab-borde: #e4e8ee;
+  --s-sombra-1: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px -2px rgba(16, 24, 40, .06);
+  --s-sombra-2: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -6px rgba(16, 24, 40, .10);
+  --s-sombra-pastilla: 0 1px 2px rgba(16, 24, 40, .10), 0 4px 12px -4px rgba(241, 110, 0, .55);
+  --s-velo: rgba(14, 17, 22, .45);
+
+  --s-exito: #228722; --s-error: #cd3c14; --s-info: #4170d8; --s-aviso: #e9b44c;
+  --s-exito-fondo: #c6efce; --s-aviso-fondo: #ffeb9c; --s-error-fondo: #ffc7ce;
+
+  /* Series: naranja, azul, verde, rojo y lila de SOLARIS; después, sus colores de sentimiento */
+  --s-serie-1: #f16e00; --s-serie-2: #4170d8; --s-serie-3: #228722; --s-serie-4: #cd3c14; --s-serie-5: #a885d8;
+  --s-serie-6: #2a9d8f; --s-serie-7: #e9b44c; --s-serie-8: #8d99ae; --s-serie-9: #d1495b; --s-serie-10: #7b38c9;
+  --s-serie-11: #c99400; --s-serie-12: #999999;
+  --s-serie-linea-1: #f16e00; --s-serie-linea-2: #4170d8; --s-serie-linea-3: #228722;
+  --s-serie-linea-4: #cd3c14; --s-serie-linea-5: #a885d8; --s-serie-linea-6: #2a9d8f;
+  --s-sobre-serie: #121826;
+
+  /* Semáforo del formato condicional de Excel */
+  --s-semaforo-bueno: #c6efce; --s-semaforo-medio: #ffeb9c; --s-semaforo-malo: #ffc7ce; --s-semaforo-tinta: #141414;
+  --s-calor-0: #ffc7ce; --s-calor-1: #ffd9b5; --s-calor-2: #ffeb9c; --s-calor-3: #edeeae; --s-calor-4: #d9efbe; --s-calor-5: #c6efce;
+  --s-calor-tinta: #141414; --s-calor-tinta-fuerte: #141414;
+
+  /* Encabezados de tabla: naranja pastel con tinta tostada */
+  --s-thead: #ffe3cc; --s-thead-borde: #f5c9a3; --s-thead-texto: #7a3a00; --s-thead-marca: #cc5e00;
+  /* Tarjetas de indicador */
+  --s-tile-borde: #f3d9c2; --s-tile-filo: #f7b27a; --s-tile-realce: rgba(241, 110, 0, .10);
+  /* Acceso */
+  --s-acceso-fondo: #fbf6f0; --s-ascua: #e2570a; --s-sobre-ascua: #1b0d03;
+  --s-logo-tinta: #111a24; --s-sol-claro: #ffc27a; --s-sol-medio: #f7861c; --s-sol-borde: #ffb35c;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --s-acento: #ff8a1f; --s-acento-osc: #ff8a1f; --s-acento-texto: #141414; --s-acento-sutil: rgba(255, 138, 31, .09);
+  --s-fondo: #0e1116; --s-superficie: #151a21; --s-superficie-2: #1b2129; --s-fondo-2: #222934; --s-activo: #222934;
+  --s-borde: #262d38; --s-borde-fuerte: #353e4c;
+  --s-texto: #e7eaf0; --s-texto-suave: #a4acba; --s-texto-tenue: #78818f;
+  --s-foco-ext: #ff8a1f; --s-foco-int: transparent; --s-enlace-hover: #ff8a1f;
+  --s-cab-fondo: rgba(14, 17, 22, .80); --s-cab-borde: #1f2530;
+  --s-sombra-1: 0 1px 2px rgba(0, 0, 0, .45);
+  --s-sombra-2: 0 1px 2px rgba(0, 0, 0, .40), 0 10px 28px -8px rgba(0, 0, 0, .55);
+  --s-sombra-pastilla: 0 1px 2px rgba(0, 0, 0, .40), 0 4px 12px -4px rgba(255, 138, 31, .55);
+  --s-velo: rgba(0, 0, 0, .62);
+
+  --s-exito: #5cc67a; --s-error: #ff7a59; --s-info: #5b8cf0; --s-aviso: #e0b23a;
+  --s-exito-fondo: #1f4a34; --s-aviso-fondo: #4b4122; --s-error-fondo: #57262f;
+
+  --s-serie-1: #ff8a1f; --s-serie-2: #5b8cf0; --s-serie-3: #3fb55a; --s-serie-4: #ff6b4a; --s-serie-5: #b99cf0;
+  --s-serie-6: #3fb8a8; --s-serie-7: #e0b23a; --s-serie-8: #a4acba; --s-serie-9: #ff6b81;
+  --s-serie-10: #b48af0; --s-serie-11: #d9a400; --s-serie-12: #78818f;
+  --s-serie-linea-1: #ff8a1f; --s-serie-linea-2: #5b8cf0; --s-serie-linea-3: #3fb55a;
+  --s-serie-linea-4: #ff6b4a; --s-serie-linea-5: #b99cf0; --s-serie-linea-6: #2a9d8f;
+  --s-sobre-serie: #0e1116;
+
+  --s-semaforo-bueno: #1f4a34; --s-semaforo-medio: #4b4122; --s-semaforo-malo: #57262f; --s-semaforo-tinta: #eef1f6;
+  --s-calor-0: #57262f; --s-calor-1: #523229; --s-calor-2: #4b4122; --s-calor-3: #3b4527; --s-calor-4: #2d482e; --s-calor-5: #1f4a34;
+  --s-calor-tinta: #eef1f6; --s-calor-tinta-fuerte: #eef1f6;
+
+  --s-thead: #2c2521; --s-thead-borde: #463324; --s-thead-texto: #ffc794; --s-thead-marca: #ff8a1f;
+  --s-tile-borde: #262d38; --s-tile-filo: #b8661a; --s-tile-realce: rgba(255, 138, 31, .07);
+  --s-acceso-fondo: #0e1116;
+  --s-logo-tinta: #e7eaf0;
+}

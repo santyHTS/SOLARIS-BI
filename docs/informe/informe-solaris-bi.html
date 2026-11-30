@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SOLARIS BI · Informe del proyecto</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #121826; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2pt; letter-spacing: -.01em; }
+  h1 b { color: #f16e00; }
+  h2 { font-size: 13pt; margin: 16pt 0 6pt; padding-bottom: 3pt; border-bottom: 2.5px solid #f16e00; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  .meta { color: #535c6d; margin-bottom: 10pt; }
+  .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 10pt 0; }
+  .cifra { border: 1px solid #f3d9c2; border-top: 3px solid #f16e00; border-radius: 8pt; padding: 7pt 9pt; }
+  .cifra span { display: block; color: #535c6d; font-size: 8.5pt; }
+  .cifra strong { font-size: 17pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 9.5pt; }
+  th { background: #ffe3cc; color: #7a3a00; text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; padding: 5pt 6pt; }
+  td { border-bottom: 1px solid #e2e6ec; padding: 4.5pt 6pt; vertical-align: top; }
+  tr { break-inside: avoid; }
+  ul { margin: 0 0 8pt; padding-left: 15pt; }
+  li { margin-bottom: 2.5pt; }
+  .aviso { border-left: 4px solid #cd3c14; background: #fdf0ec; padding: 7pt 10pt; margin: 6pt 0; break-inside: avoid; }
+  code, pre { font-family: Consolas, monospace; font-size: 9pt; }
+  pre { background: #f4f6f9; padding: 7pt 9pt; border-radius: 6pt; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>SOLARIS <b>BI</b> · Informe del proyecto</h1>
+<p class="meta">Estado a 25 de noviembre de 2026 · Etapas 2 a 5 de 7 terminadas</p>
+
+<p>SOLARIS BI es una aplicación web de inteligencia de negocio: importa una especificación en Markdown, se conecta a fuentes de datos reales,
+las une en un modelo, calcula medidas y las dibuja en visuales interactivos. La especificación de partida es el resumen del proyecto SOLARIS de Reporting.</p>
+
+<div class="cifras">
+  <div class="cifra"><span>Etapas terminadas</span><strong>4 de 6</strong></div>
+  <div class="cifra"><span>Tipos de conector</span><strong>8</strong></div>
+  <div class="cifra"><span>Tipos de visual</span><strong>16</strong></div>
+  <div class="cifra"><span>Pruebas automáticas</span><strong>159</strong></div>
+</div>
+<p class="meta">La etapa 1 fue el análisis y el plan. De las seis etapas de construcción (2 a 7) faltan la 6 y la 7. Las 159 pruebas son 137 del servidor y 22 de la interfaz.</p>
+
+<h2>1. Avance por etapas</h2>
+<table>
+<tr><th>Etapa</th><th>Qué se construyó</th><th>Estado</th></tr>
+<tr><td>1 · Análisis</td><td>Requisitos, contradicciones, arquitectura y plan</td><td>Terminada</td></tr>
+<tr><td>2 · Estructura</td><td>Solución .NET 10 en capas, interfaz React, acceso con roles, importación del Markdown, paleta Boosted 5.3</td><td>Terminada</td></tr>
+<tr><td>3 · Fuentes de datos</td><td>SQL Server, MySQL/MariaDB, PostgreSQL, MongoDB, BigQuery (API), ODBC, Excel y CSV; secretos cifrados y explorador</td><td>Terminada (BigQuery sin probar)</td></tr>
+<tr><td>4 · Motor de datos</td><td>Motor en memoria, 14 pasos de transformación, relaciones validadas, medidas, consultas y actualización programada</td><td>Terminada</td></tr>
+<tr><td>5 · Visuales</td><td>16 visuales, filtrado cruzado, niveles, segmentaciones y exportación a CSV</td><td>Terminada</td></tr>
+<tr><td>6 · Tableros</td><td>Guardar visuales, páginas, diseño y modo lectura</td><td>Pendiente</td></tr>
+<tr><td>7 · Validación</td><td>Recorrido completo, revisión de seguridad y volumen con servidores reales</td><td>Pendiente</td></tr>
+</table>
+<p>Además: entrada temporal con un solo botón, sin usuario, solo en desarrollo y desde el propio equipo. Y el aspecto visual de SOLARIS: logotipo, cabecera, pastillas, filtros a la izquierda, indicadores y tablas.</p>
+
+<h2>2. Qué se puede hacer hoy</h2>
+<ul>
+<li><b>Conectar</b> fuentes reales, probar la conexión y explorar tablas, hojas, colecciones y campos.</li>
+<li><b>Modelar:</b> juntar tablas de varias conexiones, transformarlas, crear un calendario y relacionarlas.</li>
+<li><b>Calcular medidas</b> con un lenguaje propio (SUM, DISTINCTCOUNT, CALCULATE, ALL, DIVIDE, entre otras) que no admite SQL libre.</li>
+<li><b>Visualizar:</b> tarjeta KPI, columnas, barras, líneas, áreas, combinado, circular, dispersión, medidor, treemap, embudo, cascada, tabla, matriz, segmentación y texto.</li>
+<li><b>Interactuar:</b> pulsar un dato filtra los demás visuales; profundizar por niveles; seleccionar zonas y cuadrantes.</li>
+<li><b>Exportar</b> cada visual a CSV, con registro en la auditoría.</li>
+</ul>
+
+<h2>3. Cómo se probó</h2>
+<table>
+<tr><th>Prueba</th><th>Resultado</th><th>Cuándo</th></tr>
+<tr><td>Pruebas del servidor (xUnit)</td><td>137 correctas</td><td>Cierre de la etapa 5</td></tr>
+<tr><td>Pruebas de la interfaz (Vitest)</td><td>22 correctas</td><td>Cierre de la etapa 5</td></tr>
+<tr><td>Conectores contra SQL Server LocalDB, PostgreSQL, MariaDB y MongoDB reales, más CSV y Excel</td><td>85 correctas, 0 fallos, 2 omitidas</td><td>Etapa 4 (no se repitió en la 5)</td></tr>
+<tr><td>Motor con tres fuentes reales a la vez (SQL Server, CSV y PostgreSQL)</td><td>51 correctas, 0 fallos</td><td>Etapa 4 (no se repitió en la 5)</td></tr>
+<tr><td>Un millón de filas, con origen en memoria (sin red)</td><td>Carga en 0,5–0,7 s; consulta agrupada en 13–78 ms</td><td>Etapa 4</td></tr>
+<tr><td>Recorrido en el navegador con datos de SQL Server y CSV</td><td>Los 16 visuales se dibujan; no se probó cada combinación de opciones</td><td>Etapa 5</td></tr>
+</table>
+<p>Ejemplo con cifras calculadas a mano: ventas totales 970; por equipo, Norte 700, Sur 200 y sin agente 70. Las metas de una segunda fuente (Norte 700, Sur 350)
+no se multiplican por las ventas.</p>
+
+<h2>4. Seguridad</h2>
+<ul>
+<li>Las credenciales de las conexiones se guardan cifradas (DPAPI) y no vuelven al navegador ni aparecen en los errores.</li>
+<li>Nombres de tabla tomados solo de lo que lista el origen y valores de filtro como parámetros, para evitar inyección SQL.</li>
+<li>Roles de administrador, editor y lector; cabeceras de seguridad y protección frente a peticiones de otros sitios.</li>
+<li>El acceso sin usuario solo funciona en desarrollo, desde el propio equipo y por localhost. Con él, cualquiera que use el equipo entra como administrador.</li>
+</ul>
+<div class="aviso"><b>Antes de usar datos de clientes:</b> la exportación a CSV todavía no bloquea columnas sensibles. Si un teléfono o un DNI está en el modelo y en el visual, sale en el archivo.</div>
+
+<h2>5. Pendiente y limitaciones</h2>
+<ul>
+<li>Los visuales todavía no se guardan: se pierden al salir del modelo o al recargar (etapa 6).</li>
+<li>Sin probar: BigQuery contra un proyecto real y el DSN <code>BQCOL</code>, por falta de credenciales.</li>
+<li>Una actualización quedó una vez «en cola» sin poder reproducirse. La causa no se ha identificado; se añadieron protecciones y registros.</li>
+<li>No disponibles: pivotar, relaciones muchos a muchos, SUMX, inteligencia de tiempo, seguridad por filas, mapas y gestión de usuarios desde la interfaz.</li>
+<li>El color de una misma categoría puede cambiar entre gráficos distintos.</li>
+<li>El código está solo en este equipo: no hay repositorio remoto.</li>
+</ul>
+
+<h2>6. Cómo arrancarlo</h2>
+<p>Requisitos: .NET 10 SDK y Node.js. En la carpeta del proyecto:</p>
+<pre>cd src/SolarisBi.Interfaz; npm install; npm run build; cd ../..
+dotnet run --project src/SolarisBi.Web --urls http://localhost:5180</pre>
+<p>Después, abrir <code>http://localhost:5180</code> y pulsar «Entrar al editor».</p>
+</body>
+</html>

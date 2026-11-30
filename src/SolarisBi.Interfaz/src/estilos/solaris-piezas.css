@@ -1,0 +1,139 @@
+/* Piezas de SOLARIS. Sin ningún color a mano: todo sale de tema-solaris.css.
+   Referencia: Docs/guia-de-estilos.md y las hojas reporte.css, tema.css y cabecera.css del proyecto SOLARIS. */
+:root { --radio: 16px; --radio-sm: 8px; --alto-cabecera: 72px;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-titulo: "Segoe UI Variable Display", "Segoe UI Semilight", "Segoe UI", Arial, sans-serif;
+  --curva: cubic-bezier(.22, .61, .36, 1); }
+body { font-family: var(--font-ui); font-size: 14px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-titulo); letter-spacing: -.01em; }
+[class*="scroll"], .panel-filtros, .lista-objetos, .segmentacion-lista { scrollbar-width: thin; scrollbar-color: var(--s-borde-fuerte) transparent; }
+::selection { background: var(--s-tile-realce); }
+
+/* ===== Cabecera de cristal con el título centrado ===== */
+.cabecera { z-index: 40; height: var(--alto-cabecera); grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 20px; background: var(--s-cab-fondo); backdrop-filter: saturate(1.5) blur(14px);
+  border-bottom: 1px solid var(--s-cab-borde); }
+.cabecera-marca { justify-self: start; display: flex; align-items: center; gap: 8px; }
+.logo-solaris { display: block; height: 22px; width: auto; }
+.logo-solaris .trazo { fill: none; stroke: var(--s-logo-tinta); stroke-width: 13; }
+.logo-solaris .macizo { fill: var(--s-logo-tinta); }
+.logo-solaris .orbita { fill: none; stroke: var(--s-sol-medio); stroke-width: 2.4; }
+.logo-solaris .chispa { fill: var(--s-sol-medio); }
+.logo-solaris .sol-1 { stop-color: var(--s-sol-claro); }
+.logo-solaris .sol-2 { stop-color: var(--s-sol-medio); }
+.logo-solaris .sol-3 { stop-color: var(--s-ascua); }
+.logo-bi { font-weight: 900; font-size: 15px; color: var(--s-acento); letter-spacing: -.02em; }
+.cabecera-titulo { justify-self: center; text-align: center; min-width: 0; max-width: 100%; font-size: inherit; }
+.cabecera-titulo h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.migas { display: flex; justify-content: center; gap: 6px; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--s-texto-suave); white-space: nowrap; overflow: hidden; }
+.migas [aria-current="page"] { color: var(--s-acento-osc); }
+.cabecera-acciones { justify-self: end; }
+.cabecera .btn { min-height: 32px; padding: 0 14px; font-size: 12.5px; background: transparent; border-color: var(--s-cab-borde); }
+.cabecera .btn:hover { border-color: var(--s-acento); }
+
+/* ===== Pestañas: pastillas y la línea de marca debajo ===== */
+.navegacion { position: sticky; top: var(--alto-cabecera); z-index: 39; display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 24px;
+  background: var(--s-cab-fondo); backdrop-filter: saturate(1.5) blur(14px); border-bottom: 3px solid var(--s-acento); }
+.navegacion button, nav.pestanas.secundarias button { font: inherit; font-size: 12.5px; font-weight: 500; padding: 7px 15px; cursor: pointer;
+  border: 0; border-radius: 999px; background: transparent; color: var(--s-texto-suave); transition: background-color 160ms var(--curva), color 160ms var(--curva); }
+.navegacion button:hover, nav.pestanas.secundarias button:hover { background: var(--s-fondo-2); color: var(--s-texto); }
+.navegacion button[aria-current="page"], nav.pestanas.secundarias button[aria-current="page"] { background: var(--s-acento); color: var(--s-acento-texto); font-weight: 600; box-shadow: var(--s-sombra-pastilla); border: 0; }
+nav.pestanas.secundarias { display: inline-flex; gap: 2px; padding: 4px; margin-top: 4px; background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: 999px; }
+
+/* ===== Cuerpo, tarjetas, botones y campos ===== */
+.cuerpo { padding: 18px 22px 40px; }
+.cuerpo > h1 { display: none; } /* el título ya va grande y centrado en la cabecera */
+.tarjeta, .visual { border: 1px solid var(--s-borde); border-radius: var(--radio); box-shadow: var(--s-sombra-1); background: var(--s-superficie); }
+.tarjeta h2 { font-size: 14.5px; font-weight: 600; }
+.tarjeta.accion { border-top: 3px solid var(--s-tile-filo); }
+.btn { border-width: 1px; border-color: var(--s-borde-fuerte); border-radius: var(--radio-sm); background: var(--s-superficie-2); font-size: 12.5px; font-weight: 600; min-height: 34px;
+  transition: background-color 160ms var(--curva), border-color 160ms var(--curva); }
+.btn:hover { background: var(--s-fondo-2); border-color: var(--s-acento); }
+.btn.principal { background: var(--s-acento); border-color: var(--s-acento); color: var(--s-acento-texto); }
+.btn.principal:hover { background: var(--s-acento-osc); border-color: var(--s-acento-osc); filter: none; }
+.btn.compacto { min-height: 24px; font-size: 11.5px; background: transparent; border-color: var(--s-borde); }
+.campo label, .campo { font-size: 12.5px; }
+.campo input, .campo textarea, .campo select, select, .fila-paso input, .segmentacion input:not([type="checkbox"]) { border-radius: var(--radio-sm); border-color: var(--s-borde-fuerte); background: var(--s-superficie-2); }
+input[type="checkbox"] { accent-color: var(--s-acento); }
+.aviso { border-radius: var(--radio-sm); }
+.estado.ok { color: var(--s-semaforo-tinta); }
+.lista-objetos, .tabla-scroll { border-radius: var(--radio-sm); }
+
+/* ===== Tablas: encabezado naranja pastel ===== */
+table.datos { border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+table.datos thead th, .tabla-visual thead th { background: var(--s-thead); color: var(--s-thead-texto); font-size: 10.5px; font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; padding: 10px 8px; border-bottom: 2px solid var(--s-thead-borde); }
+table.datos thead th:hover { background: var(--s-thead-borde); }
+table.datos tbody td, table.datos tbody th { padding: 7px 8px; border-bottom: 1px solid var(--s-borde); }
+table.datos tbody tr:hover td { background-color: var(--s-acento-sutil); }
+.tabla-visual tbody td:first-child, .matriz tbody th { font-weight: 500; }
+tr.total td, tr.total th, .matriz tfoot td, .matriz tfoot th { background: var(--s-superficie); border-top: 2px solid var(--s-borde-fuerte); font-weight: 700; }
+tr.total td:first-child, .matriz tfoot th { text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
+.tabla-visual td.semaforo-bueno, .tabla-visual tr:hover td.semaforo-bueno { background: var(--s-semaforo-bueno); }
+.tabla-visual td.semaforo-medio, .tabla-visual tr:hover td.semaforo-medio { background: var(--s-semaforo-medio); }
+.tabla-visual td.semaforo-malo, .tabla-visual tr:hover td.semaforo-malo { background: var(--s-semaforo-malo); }
+.barra-dato { border-radius: 4px; opacity: .18; }
+
+/* ===== Visuales: lo común (la disposición está en lienzo.css) ===== */
+.cifra { font-family: var(--font-ui); font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+.visual { padding: 0; }
+.visual.editando { padding: 0; }
+.visual-cab { align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--s-borde); }
+.visual-cab h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+.visual-niveles { padding: 8px 14px 0; margin: 0; }
+.visual-cuerpo { padding: 12px 14px; }
+.visual-calculo { margin: 0; padding: 0; }
+/* Los filtros, dentro de su panel, van sin marco. */
+.panel-filtros .visual { position: relative; border: 0; border-top: 1px solid var(--s-borde); border-radius: 0; box-shadow: none; padding: 10px 0 0; background: transparent; }
+.panel-filtros .visual.editando { border: 2px solid var(--s-acento); border-radius: var(--radio-sm); padding: 8px; }
+.panel-filtros .visual-cab { flex-wrap: wrap; border-bottom: 0; padding: 0; }
+.panel-filtros .visual-cab h3 { font-size: 11.5px; font-weight: 600; color: var(--s-texto-suave); }
+.panel-filtros .visual-cuerpo { min-height: 0; padding: 6px 0 0; }
+/* Sus botones flotan y solo se ven al pasar el ratón o al llegar con el teclado. */
+.panel-filtros .visual-acciones { position: absolute; top: 4px; right: 0; z-index: 3; padding: 3px; opacity: 0; transition: opacity 160ms var(--curva); background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.panel-filtros .visual:not(:hover):not(:focus-within):not(.editando) .visual-acciones { pointer-events: none; }
+.panel-filtros .visual:hover .visual-acciones, .panel-filtros .visual:focus-within .visual-acciones, .panel-filtros .visual.editando .visual-acciones { opacity: 1; }
+@media (hover: none) { .panel-filtros .visual-acciones { position: static; opacity: 1; background: transparent; border: 0; } }
+/* ===== Gráficas ===== */
+.rejilla-g { opacity: .8; }
+.valor { paint-order: stroke; stroke: var(--s-superficie); stroke-width: 3px; stroke-linejoin: round; font-weight: 600; }
+.valor.dentro { fill: var(--s-texto); }
+.barra { rx: 3px; stroke-width: 0; }
+.barra.marca.elegido { stroke-width: 2.5; }
+.area-suave { fill-opacity: .12; stroke: none; pointer-events: none; }
+.punto { stroke: var(--s-superficie); stroke-width: 2; }
+.medidor-fondo { stroke: var(--s-fondo-2); }
+.pista { border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); border-color: var(--s-borde-fuerte); }
+
+/* ===== Acceso ===== */
+.acceso { background: var(--s-acceso-fondo); }
+.portada .logo-solaris { height: 64px; max-width: min(440px, 84vw); }
+.portada .logo-bi { font-size: 30px; }
+.portada .cabecera-marca { justify-self: center; }
+.boton-grande.btn.principal { border: 0; border-radius: 999px; background: linear-gradient(100deg, var(--s-acento), var(--s-ascua)); color: var(--s-sobre-ascua); box-shadow: var(--s-sombra-pastilla); }
+
+/* ===== Movimiento (nada si se pide reducirlo) ===== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Solo desplaza: si el navegador no avanza la animación, el contenido se ve igualmente. */
+  @keyframes aparecer { from { transform: translateY(8px); } to { transform: none; } }
+  .cuerpo > .tarjeta, .rejilla > .tarjeta, .visual { animation: aparecer 520ms var(--curva) backwards; }
+}
+
+/* ===== Anchos ===== */
+@media (max-width: 1200px) { .cabecera-titulo .migas { display: none; } }
+@media (max-width: 760px) {
+  .cabecera { grid-template-columns: 1fr auto; height: auto; padding: 8px 12px; }
+  .cabecera-titulo { grid-column: 1 / -1; order: 3; }
+  .cabecera-titulo { display: block; }
+  .cabecera-titulo h1 { font-size: 17px; }
+  .navegacion { position: static; padding: 6px 12px; }
+  .logo-solaris { height: 15px; }
+  .portada .logo-solaris { height: 44px; }
+  .cabecera .btn { padding: 0 8px; }
+  .tarjeta { overflow-x: auto; min-width: 0; } /* las tablas anchas se desplazan dentro de su tarjeta */
+  .cuerpo > *, .seccion > *, .cols-2 > *, .cols-tablas > * { min-width: 0; }
+  .cuerpo { padding: 12px 12px 32px; }
+  nav.pestanas.secundarias { display: flex; border-radius: var(--radio); }
+}
+@media print { .navegacion, .panel-filtros, .visual-acciones, .menu-visual { display: none; } }

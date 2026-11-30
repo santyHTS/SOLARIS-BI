@@ -1,0 +1,23 @@
+﻿SOLARIS BI · Solaris Studio
+
+CÓMO ARRANCARLO (Windows de 64 bits, SDK de .NET 10 y Node.js LTS):
+
+  1. Compila la interfaz: en src\SolarisBi.Interfaz, «npm ci» y «npm run build».
+  2. Doble clic en «SOLARIS BI.bat» (o ejecuta «local.cmd»).
+  3. Se abre http://localhost:5180/. Pulsa «Entrar».
+  Para pararlo, cierra la ventana «SOLARIS BI - servidor».
+
+QUIÉN ENTRA Y CÓMO:
+
+  - En el propio equipo (http://localhost:5180): sin usuario ni contraseña, como ADMINISTRADOR (solo en desarrollo).
+  - Por defecto no se abre en la red. Si pones la IP del equipo en IP_RED (local.cmd), desde la red se entra sin contraseña
+    SOLO COMO LECTOR, por HTTP. El cortafuegos de Windows tiene que permitir ese puerto.
+  - «local.cmd con-login» pide usuario y contraseña en los dos sitios.
+
+DATOS: base de datos, claves de cifrado y archivos subidos van en C:\Users\<tu usuario>\SolarisBI-datos. No compartas esa
+carpeta. Para usar otra: variable SOLARIS_BI_Datos__Carpeta.
+
+CONEXIONES: este repositorio no lleva servidores, usuarios ni contraseñas. Las conexiones se crean en «Conexiones». Los orígenes
+del equipo, si se usan, se configuran con variables de entorno SOLARIS_… antes de arrancar (ver docs/conectores.md).
+
+El detalle técnico está en README.md y docs/.
