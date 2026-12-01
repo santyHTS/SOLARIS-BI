@@ -1,0 +1,109 @@
+/* =============================================================================
+   MARCO DE LA APLICACIÓN (aspecto de programa de escritorio), HOJA DEL INFORME Y TONOS DE TARJETA.
+   Va la última: sustituye la cabecera alta y las pestañas de página web. Sin ningún color a mano: todo sale de los tokens --s-*.
+   ============================================================================= */
+
+/* ===== Medidas del marco ===== */
+:root, :root:has(.cuerpo.editor) { --alto-cabecera: 44px; --ancho-carril: 68px; --bajo-cabecera: var(--alto-cabecera); }
+
+/* ===== Rejilla: barra de título arriba, carril a la izquierda y el área de trabajo ===== */
+.app-marco { display: grid; grid-template-columns: var(--ancho-carril) minmax(0, 1fr); grid-template-rows: var(--alto-cabecera) auto; min-height: 100%; }
+.app-marco > .barra-titulo { grid-column: 1 / -1; }
+.area-trabajo { grid-column: 2; min-width: 0; }
+
+/* ===== Barra de título: fina, con la marca a la izquierda y la ruta en el centro ===== */
+.barra-titulo.cabecera { position: sticky; top: 0; height: var(--alto-cabecera); padding: 0 12px 0 14px; column-gap: 16px;
+  grid-template-columns: max-content minmax(0, 1fr) max-content; background: var(--s-superficie); backdrop-filter: none;
+  border-bottom: 2px solid var(--s-acento); }
+.barra-titulo .cabecera-titulo { justify-self: start; text-align: left; }
+.barra-titulo .migas { justify-content: flex-start; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--s-texto-suave); }
+.barra-titulo .migas [aria-current="page"] { color: var(--s-texto); }
+.barra-titulo .cabecera-acciones { gap: 6px; font-size: 12px; }
+.barra-titulo .cabecera-acciones select { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.barra-titulo .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
+
+/* ===== Carril de secciones: icono y nombre corto, como en un programa ===== */
+.carril-app { position: sticky; top: var(--alto-cabecera); z-index: 30; align-self: start; display: flex; flex-direction: column; gap: 2px;
+  height: calc(100vh - var(--alto-cabecera)); padding: 8px 6px; background: var(--s-superficie); border-right: 1px solid var(--s-borde); }
+.carril-app button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 7px; font: inherit; font-size: 10.5px; font-weight: 600;
+  cursor: pointer; background: transparent; color: var(--s-texto-suave); border: 0; border-radius: var(--radio-sm);
+  transition: background-color 160ms var(--curva), color 160ms var(--curva); }
+.carril-app button:hover { background: var(--s-fondo-2); color: var(--s-texto); }
+.carril-app button[aria-current="page"] { background: var(--s-acento-sutil); color: var(--s-texto); }
+.carril-app button[aria-current="page"]::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--s-acento); }
+.carril-app .icono .t { stroke-width: 1.6; }
+
+/* ===== Área de trabajo: ocupa todo el ancho (no es una página centrada) ===== */
+.area-trabajo > .cuerpo { max-width: none; margin: 0; padding: 14px 18px 32px; }
+.area-trabajo > .cuerpo.editor { padding: 8px 12px 24px; }
+.area-trabajo > .portal { padding-top: 14px; }
+.cuerpo > h1 { display: block; margin: 0 0 4px; font-size: 18px; }
+
+/* ===== El informe: la hoja sobre la mesa ===== */
+.informe-lienzo-columna { padding: 14px; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.informe-lienzo.hoja { justify-self: center; height: auto; min-height: 0; padding: 10px 0; background: var(--s-fondo);
+  border: 1px solid var(--s-borde-fuerte); border-radius: 4px; box-shadow: var(--s-sombra-2); }
+.informe-lienzo.hoja > .lienzo-libre { margin: 0 6px; }
+.informe-lienzo.hoja .lienzo-vacio { margin: 24px; }
+.editor-publicado .informe-lienzo-columna, .presentacion .informe-lienzo-columna { background: transparent; border-color: transparent; }
+
+/* Lo que falta para tener datos: una franja encima de la hoja, sin taparla. */
+.aviso-datos { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 14px; background: var(--s-superficie);
+  border: 1px dashed var(--s-borde-fuerte); border-left: 4px solid var(--s-acento); border-radius: var(--radio-sm); }
+.aviso-datos.empezar { padding: 10px 14px; }
+.aviso-datos .origenes-compactos { display: flex; flex-wrap: wrap; gap: 6px; width: auto; max-width: none; margin: 0; }
+.origenes-compactos .origen { grid-auto-flow: column; align-items: center; gap: 6px; padding: 5px 10px; }
+.origenes-compactos .origen .icono { width: 20px; height: 20px; }
+.origenes-compactos .origen .suave { display: none; }
+
+/* ===== Filtros arriba: la tarjeta pasa a ser una franja horizontal encima de la hoja ===== */
+.informe-cuerpo.filtros-arriba { flex-direction: column; align-items: stretch; }
+.filtros-arriba > .tarjeta-filtros { position: static; width: auto; max-height: none; }
+.filtros-arriba > .tarjeta-filtros .panel-cab { padding: 8px 14px 0; }
+.filtros-arriba .panel-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; overflow: visible; }
+.filtros-arriba .panel-filtros > .visual { flex: 0 1 220px; min-width: 160px; }
+.filtros-arriba .panel-filtros > .separador-filtros { width: 1px; height: 36px; margin: 0; border-top: 0; border-left: 1px solid var(--s-borde); }
+.filtros-arriba .panel-filtros > .mas-filtros { flex: 1 1 100%; }
+.filtros-arriba .filtros-pie { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; padding: 0; border: 0; }
+.filtros-arriba > .franja { position: static; flex-direction: row; justify-content: center; width: auto; height: auto; min-height: 0; padding: 6px; }
+.filtros-arriba > .franja .franja-texto { writing-mode: horizontal-tb; font-size: 12.5px; }
+
+/* ===== Panel «Hoja» de la barra de páginas ===== */
+.formato-pagina { position: relative; }
+.formato-pagina-panel { position: absolute; z-index: 25; top: calc(100% + 6px); right: 0; display: grid; gap: 8px; width: 290px; padding: 12px;
+  background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); }
+.formato-pagina-panel .campo { margin: 0; }
+.segmentado { display: flex; gap: 2px; padding: 2px; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.segmentado button { flex: 1; padding: 5px 8px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: transparent; color: var(--s-texto-suave); border: 0; border-radius: 6px; }
+.segmentado button[aria-checked="true"] { background: var(--s-superficie); color: var(--s-texto); box-shadow: var(--s-sombra-1); }
+
+/* ===== Tono de la tarjeta: cambia el color del filo, del borde y del degradado, sin quitarlo ===== */
+.muestras:has(.muestra-solaris) { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+.muestra.muestra-solaris { background: linear-gradient(135deg, var(--s-sol-claro), var(--s-acento) 60%, var(--s-ascua)); }
+.visual.tono-0 { --tono: var(--s-serie-1); } .visual.tono-1 { --tono: var(--s-serie-2); } .visual.tono-2 { --tono: var(--s-serie-3); }
+.visual.tono-3 { --tono: var(--s-serie-4); } .visual.tono-4 { --tono: var(--s-serie-5); } .visual.tono-5 { --tono: var(--s-serie-6); }
+.visual.tono-6 { --tono: var(--s-serie-7); } .visual.tono-7 { --tono: var(--s-serie-8); } .visual.tono-8 { --tono: var(--s-serie-9); }
+.visual.tono-9 { --tono: var(--s-serie-10); } .visual.tono-10 { --tono: var(--s-serie-11); } .visual.tono-11 { --tono: var(--s-serie-12); }
+.visual.tono { --s-tile-filo: var(--tono); --s-tile-realce: color-mix(in srgb, var(--tono) 14%, transparent);
+  --s-tile-borde: color-mix(in srgb, var(--tono) 35%, var(--s-borde)); }
+/* Con tono, también el medidor, los anillos y el texto llevan el filo y el degradado de las tarjetas. */
+.caja > .visual.tono { background: radial-gradient(240px 110px at 100% 0%, var(--s-tile-realce), transparent 70%), var(--s-superficie);
+  border-color: var(--s-tile-borde); border-top: 3px solid var(--s-tile-filo); }
+.caja > .visual.tono .visual-cab { border-bottom: 0; }
+.visual.tono .medidor-valor { stroke: var(--tono); }
+.visual.tono-cifra .cifra { color: var(--tono); }
+
+@media (max-width: 760px) {
+  .app-marco { grid-template-columns: minmax(0, 1fr); }
+  .carril-app { position: sticky; top: var(--alto-cabecera); flex-direction: row; height: auto; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--s-borde); }
+  .carril-app button { flex: 0 0 72px; }
+  .carril-app button[aria-current="page"]::before { left: 8px; right: 8px; top: auto; bottom: -8px; width: auto; height: 3px; }
+  .area-trabajo { grid-column: 1; }
+  .barra-titulo .cabecera-titulo { display: none; }
+}
+@media print {
+  .barra-titulo, .carril-app { display: none; }
+  .app-marco { display: block; }
+  .informe-lienzo-columna { padding: 0; background: none; border: 0; }
+  .informe-lienzo.hoja { box-shadow: none; border: 0; }
+}

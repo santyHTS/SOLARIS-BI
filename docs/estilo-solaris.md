@@ -15,8 +15,7 @@ Para volver a Boosted, quitar las dos hojas en `main.tsx` (se mantiene la nueva 
 
 ## Replicado
 
-- Cabecera de cristal de 72 px: logotipo a la izquierda, título grande **centrado** con migas, acciones a la derecha.
-- Pestañas en pastillas redondas, con la activa del color de marca y la línea naranja de 3 px debajo.
+- ~~Cabecera de cristal de 72 px y pestañas en pastillas~~: sustituidas el 01/12/2026 por un **marco de programa** (barra de título de 44 px con la línea naranja y carril de iconos a la izquierda). Ver [paso-C-marco-y-hoja.md](paso-C-marco-y-hoja.md).
 - Página de visuales: **panel de filtros** a la derecha (las segmentaciones), junto al de datos, y configuración a la izquierda; los tres se pliegan a una franja vertical. Por defecto, **tira de indicadores** arriba (las tarjetas KPI) y gráficas de **dos en dos**, con tamaño y posición libres sobre una rejilla.
 - **Portal de áreas** y página de módulos de cada área.
 - Tarjetas con radio de 16 px, elevación neutra y cabecera separada; indicadores con filo superior naranja y realce.

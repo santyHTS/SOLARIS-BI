@@ -5,6 +5,7 @@ import { consultaDe, filtroCompleto } from "../visuales/consulta";
 import { alcanza, filtrosQueAlcanzan } from "../visuales/pagina";
 import { opcionesPorDefecto, type Opciones, type Visual } from "../visuales/tipos";
 import { asistenteVacio, construirFormula, medidasDe, nombreSugerido, operandos, problemaNombre, referenciaCampo, usosDeMedida } from "./formulas";
+import { formatoPorDefecto } from "./hoja";
 import { cajaAlCambiarTipo, colocar, leerInforme, organizar, visualNuevo } from "./informe";
 import type { Elemento } from "./pozos";
 import {
@@ -214,7 +215,7 @@ describe("crear medidas", () => {
     expect(problemaNombre("Nueva", medidas, ["V"])).toBeNull();
   });
   it("sabe qué gráficos y qué medidas usan una medida", () => {
-    const informe = { paginas: [{ id: "p", nombre: "A", visuales: [
+    const informe = { paginas: [{ id: "p", nombre: "A", formato: formatoPorDefecto(), visuales: [
       visual({ id: "a", valores: ["Ventas", "Margen"] }), visual({ id: "b", tipo: "tarjeta", valores: ["Margen"] }, { objetivo: "Ventas" }),
     ] }] };
     expect(usosDeMedida(informe, medidas, "Ventas")).toEqual({ graficos: 2, medidas: ["Margen"] });

@@ -13,6 +13,8 @@ import "./estilos/relaciones.css";
 import "./estilos/vistas.css";
 import "./estilos/constructor.css";
 import "./estilos/portal.css";
+// Marco de programa (barra de título y carril), hoja del informe y tonos de tarjeta: va la última.
+import "./estilos/marco-app.css";
 import App from "./App";
 
 createRoot(document.getElementById("raiz")!).render(<StrictMode><App /></StrictMode>);

@@ -58,6 +58,13 @@ export type Opciones = {
   columnasDeFondo: boolean;
   /** Filtro: en la vista publicada va dentro de «Más filtros», plegado. */
   masFiltros: boolean;
+  /**
+   * Tono de la tarjeta (filo, borde y degradado): -1 = el de SOLARIS; 0 a 11 = un color de la paleta de series.
+   * El degradado no se quita: solo cambia su color.
+   */
+  tono: number;
+  /** La cifra de la tarjeta, en el color del tono. */
+  tonoCifra: boolean;
 };
 
 export type FiltroVisual = { campo: string; operador: string; valores: string[] };
@@ -87,7 +94,14 @@ export const opcionesPorDefecto = (): Opciones => ({
   estiloSegmento: "desplegable", medidaParte: "", unidad: "", sentidos: {}, calorColumnas: false, selectorCampos: [], subtitulo: "",
   mostrarTitulo: true, tituloEjeX: "", tituloEjeY: "", leyenda: true, colores: {}, filtros: [], mantenerProporcion: false,
   selectorMedidas: [], umbralBueno: 90, umbralMalo: 50, notas: {}, columnasDeFondo: true, masFiltros: false,
+  tono: -1, tonoCifra: false,
 });
+
+/** Visuales con filo y degradado propios, a los que se les puede cambiar el tono. */
+export const CON_TONO: TipoVisual[] = ["tarjeta", "combinado", "medidor", "anillos", "texto"];
+/** La clase del tono de un visual, o "" si lleva el de SOLARIS. */
+export const claseTono = (v: Visual) =>
+  (CON_TONO.includes(v.tipo) && v.opciones.tono >= 0 ? `tono tono-${v.opciones.tono}${v.opciones.tonoCifra ? " tono-cifra" : ""}` : "");
 
 export const NOMBRES: Record<TipoVisual, string> = {
   tarjeta: "Tarjeta KPI", columnas: "Columnas", barras: "Barras", lineas: "Líneas", areas: "Áreas", combinado: "Columnas y líneas",

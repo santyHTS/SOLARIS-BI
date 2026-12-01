@@ -24,7 +24,11 @@ public class ServicioInformes
         "tarjeta", "columnas", "barras", "lineas", "areas", "combinado", "circular", "dispersion",
         "medidor", "anillos", "treemap", "embudo", "cascada", "tabla", "matriz", "segmentacion", "texto",
     };
-    static readonly string[] PropiedadesPagina = { "id", "nombre", "visuales" };
+    static readonly string[] PropiedadesPagina = { "id", "nombre", "formato", "visuales" };
+    static readonly string[] PropiedadesFormato = { "tamano", "orientacion", "filtros", "ancho", "alto" };
+    static readonly string[] TamanosHoja = { "16:9", "4:3", "a4", "carta", "personalizado" };
+    static readonly string[] Orientaciones = { "horizontal", "vertical" };
+    static readonly string[] PosicionesFiltros = { "izquierda", "arriba" };
     // «ancho» es de los informes anteriores a la rejilla: se sigue admitiendo.
     static readonly string[] PropiedadesVisual = { "id", "tipo", "titulo", "ancho", "caja", "categorias", "serie", "valores", "lineas", "opciones" };
     static readonly string[] PropiedadesCaja = { "x", "y", "w", "h" };
@@ -101,6 +105,7 @@ public class ServicioInformes
             SoloPropiedades(p, PropiedadesPagina, "una página");
             if (!ids.Add(Texto(p, "id", 60, "El identificador de una página"))) throw new ErrorValidacion("Hay dos páginas con el mismo identificador.");
             Texto(p, "nombre", 60, "El nombre de una página");
+            if (p.TryGetProperty("formato", out var formato)) ValidarFormato(formato);
             var vistos = new HashSet<string>(StringComparer.Ordinal);
             foreach (var v in Lista(p, "visuales", MaxVisuales, "visuales en una página"))
             {
@@ -128,6 +133,29 @@ public class ServicioInformes
         Entero("y", 0, 100_000);
         Entero("h", 1, 400);
         if (x + w > 60) throw new ErrorValidacion(Error);
+    }
+
+    /// <summary>La hoja de una página: tamaño, orientación, posición de los filtros y, si es personalizado, ancho y alto en píxeles.</summary>
+    static void ValidarFormato(JsonElement f)
+    {
+        const string Error = "El formato de una página no es válido.";
+        if (f.ValueKind != JsonValueKind.Object) throw new ErrorValidacion(Error);
+        SoloPropiedades(f, PropiedadesFormato, "el formato de una página");
+        void Uno(string n, string[] validos)
+        {
+            if (f.TryGetProperty(n, out var v) && (v.ValueKind != JsonValueKind.String || !validos.Contains(v.GetString())))
+                throw new ErrorValidacion(Error);
+        }
+        void Lado(string n)
+        {
+            if (f.TryGetProperty(n, out var v) && !(v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) && i >= 320 && i <= 4000))
+                throw new ErrorValidacion(Error);
+        }
+        Uno("tamano", TamanosHoja);
+        Uno("orientacion", Orientaciones);
+        Uno("filtros", PosicionesFiltros);
+        Lado("ancho");
+        Lado("alto");
     }
 
     static void SoloPropiedades(JsonElement o, string[] permitidas, string donde)

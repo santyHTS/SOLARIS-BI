@@ -50,7 +50,8 @@ config/ docs/ herramientas/
 ## Documentación
 
 [Arquitectura](docs/arquitectura.md) · [Conectores y aprobación de orígenes](docs/conectores.md) · [Modelo y medidas](docs/medidas-y-modelo.md) ·
-[Estilo](docs/estilo-solaris.md) · [Paso A](docs/paso-A.md) · [Paso B: espacios y conexiones seguras](docs/paso-B.md)
+[Estilo](docs/estilo-solaris.md) · [Paso A](docs/paso-A.md) · [Paso B: espacios y conexiones seguras](docs/paso-B.md) ·
+[Paso C: marco de programa, hoja y tono de tarjeta](docs/paso-C-marco-y-hoja.md) · [Lo que falta del paso C (prompt)](docs/prompt-codex-paso-c.md)
 
 ## Reglas del proyecto
 

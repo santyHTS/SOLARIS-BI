@@ -9,6 +9,8 @@ import { Dialogo } from "./Dialogo";
 const msj = (x: unknown) => (x instanceof Error ? x.message : "Error inesperado.");
 /** Valor del desplegable «Modelo» para crear uno nuevo a partir de datos. */
 const NUEVO = -1;
+/** Valor del desplegable «Modelo» para crear un informe en blanco, sin datos: se abre su lienzo y los datos se traen después. */
+const EN_BLANCO = -2;
 
 type Props = {
   area: AreaPortal; areas: AreaPortal[];
@@ -36,6 +38,22 @@ export function DialogoModulo({ area, areas, modulo, cerrar, alGuardar, alCrearD
   const [asistente, setAsistente] = useState(false);
   const avance = useRef<Avance | null>(null);
   const esNuevo = !modulo && modeloId === NUEVO;
+  const enBlanco = !modulo && modeloId === EN_BLANCO;
+  const pideNombre = esNuevo || enBlanco;
+
+  /** Crea el modelo vacío, lo pone como módulo del área y abre su informe (el lienzo). */
+  async function crearEnBlanco() {
+    setError(""); setOcupado(true);
+    try {
+      let m = avance.current;
+      if (!m) {
+        const n = await api.crearModelo(nombreModelo.trim());
+        m = avance.current = { id: n.id, version: n.version, def: n.definicion, tablas: true };
+      }
+      await api.asignarModulo(m.id, { areaId: area.id, tipo, descripcion, icono, origen: origen.trim() || "Sin datos todavía" });
+      alCrearDesdeDatos(m.id, "informe");
+    } catch (x) { setError(msj(x)); setOcupado(false); }
+  }
 
   useEffect(() => { api.modelos().then(setModelos).catch(e => setError(msj(e))); }, []);
   const dondeEsta = (id: number) => areas.find(a => a.modulos.some(m => m.modeloId === id));
@@ -71,10 +89,10 @@ export function DialogoModulo({ area, areas, modulo, cerrar, alGuardar, alCrearD
 
   function enviar(e: React.FormEvent) {
     e.preventDefault(); setError("");
-    if (esNuevo) {
-      if (nombreModelo.trim().length < 2) { setError("Ponle un nombre al modelo nuevo (mínimo 2 caracteres)."); return; }
-      setAsistente(true);
-    } else if (modeloId) guardar(area.id);
+    if (pideNombre && nombreModelo.trim().length < 2) { setError("Ponle un nombre al informe nuevo (mínimo 2 caracteres)."); return; }
+    if (esNuevo) setAsistente(true);
+    else if (enBlanco) crearEnBlanco();
+    else if (modeloId) guardar(area.id);
     else setError("Elige un modelo.");
   }
 
@@ -86,6 +104,7 @@ export function DialogoModulo({ area, areas, modulo, cerrar, alGuardar, alCrearD
           <label className="campo">Modelo
             <select value={modeloId} onChange={e => setModeloId(Number(e.target.value))}>
               <option value={0}>— elige —</option>
+              <option value={EN_BLANCO}>＋ Informe en blanco (sin datos; se traen después)</option>
               <option value={NUEVO}>＋ Crear uno nuevo a partir de datos…</option>
               {(modelos ?? []).filter(m => dondeEsta(m.id)?.id !== area.id).map(m => (
                 <option key={m.id} value={m.id}>{m.nombre}{dondeEsta(m.id) ? ` (ahora en ${dondeEsta(m.id)!.nombre}: se moverá)` : ""}</option>
@@ -94,8 +113,8 @@ export function DialogoModulo({ area, areas, modulo, cerrar, alGuardar, alCrearD
             {modelos?.length === 0 && <small className="suave">Todavía no hay modelos: crea uno nuevo desde sus datos o desde la sección «Modelos».</small>}
           </label>
         )}
-        {esNuevo && (
-          <label className="campo">Nombre del modelo nuevo
+        {pideNombre && (
+          <label className="campo">Nombre del informe nuevo
             <input value={nombreModelo} maxLength={80} placeholder="Por ejemplo: Llamadas de Orange" onChange={e => setNombreModelo(e.target.value)} />
           </label>
         )}
@@ -130,7 +149,7 @@ export function DialogoModulo({ area, areas, modulo, cerrar, alGuardar, alCrearD
           {modulo ? <button type="button" className="btn" onClick={() => guardar(null)} disabled={ocupado}>Quitar del área</button> : <span />}
           <span />
           <button type="button" className="btn" onClick={cerrar} disabled={ocupado}>Cancelar</button>
-          <button className="btn principal" disabled={ocupado}>{ocupado ? "Guardando…" : esNuevo ? "Elegir origen…" : "Guardar"}</button>
+          <button className="btn principal" disabled={ocupado}>{ocupado ? "Guardando…" : esNuevo ? "Elegir origen…" : enBlanco ? "Crear y abrir el lienzo" : "Guardar"}</button>
         </div>
       </form>
       {asistente && <ObtenerDatos alCargar={crearDesdeDatos} alCerrar={() => setAsistente(false)} />}

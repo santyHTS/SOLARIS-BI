@@ -8,6 +8,7 @@ import type { TipoVisual, Visual } from "../visuales/tipos";
 import { BarraHerramientas } from "./BarraHerramientas";
 import { descargarCsv } from "./descargas";
 import { Franja } from "./Franja";
+import { medidasHoja } from "./hoja";
 import { IconoOrigen } from "./Iconos";
 import {
   cajaAlCambiarTipo, cajasDe, cambiarCaja, colocar, duplicarPagina, enLienzo, organizar, paginaNueva, ponerCajas, siguienteNombre, visualNuevo, type Informe,
@@ -54,7 +55,10 @@ export function VistaInforme(p: Props) {
   const elementos = useMemo(() => elementosDe(p.catalogo, p.def), [p.catalogo, p.def]);
   const seleccionado = p.puedeEditar ? pagina.visuales.find(v => v.id === editando) ?? null : null;
   const version = `${p.catalogo?.cargado ?? ""}|${p.versionModelo}`;
-  const conPagina = p.def.tablas.length > 0 && p.cargado;
+  // El lienzo se ve siempre, también en un informe en blanco: se puede maquetar antes de tener datos.
+  const sinTablas = p.def.tablas.length === 0;
+  const hoja = medidasHoja(pagina.formato);
+  const filtrosArriba = pagina.formato.filtros === "arriba";
 
   const cambiarVisuales = (f: (l: Visual[]) => Visual[]) =>
     p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === pagina.id ? { ...x, visuales: f(x.visuales) } : x)) }));
@@ -154,7 +158,8 @@ export function VistaInforme(p: Props) {
   const paginas = (
     <Paginas paginas={p.informe.paginas} activa={pagina.id} puedeEditar={p.puedeEditar}
       elegir={id => { elegir(null); p.elegirPagina(id); }}
-      anadir={() => { const n = paginaNueva(siguienteNombre(p.informe.paginas)); p.cambiarInforme(i => ({ paginas: [...i.paginas, n] })); elegir(null); p.elegirPagina(n.id); }}
+      anadir={() => { const n = paginaNueva(siguienteNombre(p.informe.paginas), pagina.formato); p.cambiarInforme(i => ({ paginas: [...i.paginas, n] })); elegir(null); p.elegirPagina(n.id); }}
+      cambiarFormato={(id, formato, todas) => p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (todas || x.id === id ? { ...x, formato: { ...formato } } : x)) }))}
       renombrar={(id, nombre) => p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === id ? { ...x, nombre } : x)) }))}
       duplicar={id => {
         const original = p.informe.paginas.find(x => x.id === id);
@@ -171,18 +176,21 @@ export function VistaInforme(p: Props) {
       }} />
   );
 
-  const lienzo = (
-    p.def.tablas.length === 0 ? <SinTablas alObtenerDatos={p.puedeEditar ? p.alObtenerDatos : undefined} />
+  // Lo que falta para que los visuales tengan datos va en una franja encima de la hoja; la hoja se ve igual.
+  const avisoDatos = sinTablas ? <SinTablas alObtenerDatos={p.puedeEditar ? p.alObtenerDatos : undefined} />
     : !p.cargado ? (
-      <div className="tarjeta vacio">
+      <div className="aviso-datos" role="status">
         <strong>{p.ocupado ? "Cargando los datos…" : p.publicado ? "Este informe todavía no tiene datos" : "El modelo no tiene datos en memoria"}</strong>
         <span className="suave">{p.publicado ? "Aparecerán cuando se actualicen sus datos." : "Los visuales se calculan con los datos cargados."}</span>
         {p.puedeEditar && <button type="button" className="btn principal" onClick={p.alActualizar} disabled={p.ocupado}>Actualizar datos</button>}
       </div>
-    ) : (
+    ) : null;
+
+  const lienzo = (
       <>
+        {avisoDatos}
         {p.sucio && !p.publicado && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
-        <div className="informe-lienzo"
+        <div className={`informe-lienzo hoja hoja-${pagina.formato.orientacion}`} style={{ width: `min(100%, ${hoja.ancho}px)`, aspectRatio: `${hoja.ancho} / ${hoja.alto}` }}
           onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
           onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
           onDrop={e => {
@@ -201,21 +209,20 @@ export function VistaInforme(p: Props) {
           {delLienzo.length === 0 && (
             <div className="vacio tarjeta lienzo-vacio">
               <strong>Esta página está vacía</strong>
-              <span className="suave">{p.puedeEditar ? "Añade un gráfico con la barra de arriba, marca un campo en «Datos» o arrástralo hasta aquí." : "Todavía no tiene visuales."}</span>
+              <span className="suave">{p.puedeEditar ? "Añade un gráfico o un texto con la barra de arriba, marca un campo en «Datos» o arrástralo hasta aquí." : "Todavía no tiene visuales."}</span>
             </div>
           )}
         </div>
       </>
-    )
   );
 
-  // El informe: la tarjeta de filtros a la izquierda y el lienzo. Es igual en el editor y publicado; en el editor,
-  // los filtros se añaden, se ordenan y se eligen para configurarlos desde la misma tarjeta.
+  // El informe: la tarjeta de filtros (a la izquierda o arriba, según la hoja) y el lienzo. Es igual en el editor y
+  // publicado; en el editor, los filtros se añaden, se ordenan y se eligen para configurarlos desde la misma tarjeta.
   const cuerpo = (
-    <div className="informe-cuerpo">
-      {conPagina && (sinFiltros
+    <div className={`informe-cuerpo${filtrosArriba ? " filtros-arriba" : ""}`}>
+      {sinFiltros
         ? <Franja titulo="Filtros" lado="izquierda" filtro aviso={hayFiltros(vista)} abrir={plegarFiltros} />
-        : filtros)}
+        : filtros}
       <div className="informe-lienzo-columna">{lienzo}</div>
     </div>
   );
@@ -239,7 +246,7 @@ export function VistaInforme(p: Props) {
             alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />)}
 
       <div className="informe-centro">
-        {p.puedeEditar && conPagina && (
+        {p.puedeEditar && (
           <BarraHerramientas anadir={t => anadir(visualNuevo(t))} nuevaMedida={() => trabajarFormula({ modo: "crear" })}
             organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0} />
         )}
@@ -250,14 +257,14 @@ export function VistaInforme(p: Props) {
   );
 }
 
-/** Un modelo sin tablas: lo primero es traer datos. */
+/** Un informe en blanco: se puede maquetar ya y traer los datos cuando se quiera. */
 function SinTablas({ alObtenerDatos }: { alObtenerDatos?: (o?: ClaveOrigen) => void }) {
-  if (!alObtenerDatos) return <div className="tarjeta vacio"><strong>Este modelo todavía no tiene datos</strong></div>;
+  if (!alObtenerDatos) return <div className="aviso-datos" role="status"><strong>Este informe todavía no tiene datos</strong></div>;
   return (
-    <div className="tarjeta vacio empezar">
-      <strong>Empieza obteniendo datos</strong>
-      <span className="suave">Elige de dónde vienen. Después podrás combinar tablas de varios orígenes.</span>
-      <div className="origenes">
+    <div className="aviso-datos empezar" role="status">
+      <strong>Informe en blanco</strong>
+      <span className="suave">Maqueta la hoja (textos, títulos, huecos para gráficos) y trae los datos cuando quieras:</span>
+      <div className="origenes origenes-compactos">
         {ORIGENES.filter(o => o.principal).map(o => (
           <button key={o.clave} type="button" className="origen" onClick={() => alObtenerDatos(o.clave)}>
             <IconoOrigen origen={o.clave} /><strong>{o.nombre}</strong><span className="suave">{o.descripcion}</span>

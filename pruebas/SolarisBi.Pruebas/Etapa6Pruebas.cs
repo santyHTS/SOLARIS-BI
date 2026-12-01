@@ -95,6 +95,12 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
     [InlineData("""{"paginas":[{"id":"p1","nombre":"A","visuales":[{"id":"v1","tipo":"tabla","datos":[1,2,3]}]}]}""")]
     [InlineData("""{"paginas":[],"credenciales":"secreto"}""")]
     [InlineData("""{"paginas":"no es una lista"}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"a3"},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"personalizado","ancho":100,"alto":720},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"orientacion":"diagonal"},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"filtros":"abajo"},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"fondo":"url(x)"},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":"a4","visuales":[]}]}""")]
     public async Task Un_informe_mal_formado_o_con_propiedades_ajenas_se_rechaza(string json)
     {
         var c = await Admin();
@@ -102,6 +108,20 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
         var cuerpo = new StringContent($"{{\"definicion\":{json},\"version\":0}}", System.Text.Encoding.UTF8, "application/json");
         var r = await c.PutAsync($"/api/modelos/{id}/informe", cuerpo);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task La_hoja_de_cada_pagina_se_guarda_y_vuelve_igual()
+    {
+        var c = await Admin();
+        var id = await CrearModelo(c);
+        const string json = """{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"personalizado","orientacion":"vertical","filtros":"arriba","ancho":1400,"alto":900},"visuales":[]}]}""";
+        var cuerpo = new StringContent($"{{\"definicion\":{json},\"version\":0}}", System.Text.Encoding.UTF8, "application/json");
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsync($"/api/modelos/{id}/informe", cuerpo)).StatusCode);
+        var formato = (await c.GetFromJsonAsync<JsonElement>($"/api/modelos/{id}/informe")).GetProperty("definicion").GetProperty("paginas")[0].GetProperty("formato");
+        Assert.Equal("vertical", formato.GetProperty("orientacion").GetString());
+        Assert.Equal("arriba", formato.GetProperty("filtros").GetString());
+        Assert.Equal(1400, formato.GetProperty("ancho").GetInt32());
     }
 
     [Fact]

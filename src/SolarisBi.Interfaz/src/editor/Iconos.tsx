@@ -76,6 +76,10 @@ const UI = {
   // Modo del informe: editarlo o verlo como quedará publicado.
   lapiz: <><path className="t" d="M4 20l1-4L16 5l3 3L8 19z" /><path className="a gr" d="M14 7l3 3" /></>,
   ojo: <><path className="t" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle className="a" cx="12" cy="12" r="2.8" /></>,
+  // Carril de la aplicación: informes, orígenes y conexiones, modelos y espacios.
+  informes: <><rect className="t" x="3.5" y="3.5" width="17" height="17" rx="2.5" /><rect className="ra" x="6.5" y="6.5" width="5" height="4" rx="1" /><path className="t" d="M14 7.5h3.5M6.5 14h11M6.5 17h7" /></>,
+  enchufe: <><path className="t" d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0z" /><path className="a gr" d="M12 16v5" /></>,
+  espacios: <><rect className="t" x="3" y="4" width="8" height="7" rx="1.5" /><rect className="t" x="13" y="4" width="8" height="7" rx="1.5" /><rect className="ra" x="3" y="13" width="8" height="7" rx="1.5" /><rect className="t" x="13" y="13" width="8" height="7" rx="1.5" /></>,
   // Barra lateral del modelo: informe, tablas, relaciones y medidas.
   // Con los mismos tonos que la calculadora de medidas (azul, verde azulado y el naranja de SOLARIS).
   vistaInforme: <>

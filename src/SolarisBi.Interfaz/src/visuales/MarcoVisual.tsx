@@ -11,7 +11,7 @@ import { MenuVisual } from "./MenuVisual";
 import { esRango } from "./pagina";
 import { Desplegable, RangoFechas, Segmentacion } from "./Segmentacion";
 import { tituloDe } from "./titulo";
-import type { PasoExploracion, Seleccion, Valor, Visual } from "./tipos";
+import { claseTono, type PasoExploracion, type Seleccion, type Valor, type Visual } from "./tipos";
 
 type Props = {
   modeloId: number; version: string; def: DefinicionModelo; v: Visual;
@@ -98,7 +98,7 @@ export function MarcoVisual(p: Props) {
   ];
 
   return (
-    <article className={`visual visual-${v.tipo} ${p.editando ? "editando" : ""} ${conTitulo ? "" : "sin-titulo"}`} aria-label={titulo}
+    <article className={`visual visual-${v.tipo} ${claseTono(v)} ${p.editando ? "editando" : ""} ${conTitulo ? "" : "sin-titulo"}`} aria-label={titulo}
       // Un clic en cualquier parte lo selecciona; las marcas, además, filtran como siempre.
       onClick={() => { if (p.puedeEditar && !p.editando) p.alElegirVisual(); }}
       onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes("application/x-solaris-elemento")) { e.preventDefault(); e.stopPropagation(); } }}

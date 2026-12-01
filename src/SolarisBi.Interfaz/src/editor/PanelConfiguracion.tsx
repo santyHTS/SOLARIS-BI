@@ -2,8 +2,10 @@ import { useState, type ReactNode } from "react";
 import type { DefinicionModelo, FiltroConsulta, Medida } from "../api";
 import { consultaDe, filtrosPropios } from "../visuales/consulta";
 import { tituloDe } from "../visuales/titulo";
-import { NOMBRES, type PasoExploracion, type TipoVisual, type Visual } from "../visuales/tipos";
+import { CON_COLORES } from "../visuales/colores";
+import { CON_TONO, NOMBRES, type PasoExploracion, type TipoVisual, type Visual } from "../visuales/tipos";
 import { ColoresDelVisual } from "./ColoresDelVisual";
+import { ElegirTono } from "./ElegirTono";
 import { EditorFormula } from "./EditorFormula";
 import { FiltrosDelVisual } from "./FiltrosDelVisual";
 import { FormatoVisual } from "./FormatoVisual";
@@ -106,9 +108,14 @@ export function PanelConfiguracion(p: Props) {
           <FiltrosDelVisual key={v.id} modeloId={p.modeloId} version={p.version} visual={v} elementos={p.elementos} relaciones={p.def.relaciones}
             filtrosPagina={p.filtrosPagina} cambiar={p.cambiar} />
         ))}
-        {!esFiltro && v.tipo !== "texto" && seccion("colores", "Colores", (
-          <ColoresDelVisual modeloId={p.modeloId} version={p.version} visual={efectivo} consulta={consulta}
-            cambiar={x => p.cambiar({ ...v, opciones: x.opciones })} />
+        {!esFiltro && seccion("colores", "Colores", (
+          <>
+            {CON_TONO.includes(v.tipo) && <ElegirTono v={v} cambiar={p.cambiar} />}
+            {(!CON_TONO.includes(v.tipo) || CON_COLORES.includes(v.tipo)) && (
+              <ColoresDelVisual modeloId={p.modeloId} version={p.version} visual={efectivo} consulta={consulta}
+                cambiar={x => p.cambiar({ ...v, opciones: x.opciones })} />
+            )}
+          </>
         ))}
         {seccion("formato", esFiltro ? "Estilo y título" : v.tipo === "texto" ? "Texto y título" : "Títulos y etiquetas", (
           <FormatoVisual v={v} porcentajes={medidas.filter(m => m.tipo === "porcentaje").map(m => m.nombre)} cambiar={p.cambiar} />

@@ -1,14 +1,18 @@
 // El informe: páginas con sus visuales. Es lo único que se guarda; lo pulsado y lo filtrado vive solo mientras se mira.
 import { NOMBRES, opcionesPorDefecto, type FiltroVisual, type TipoVisual, type Visual } from "../visuales/tipos";
+import { formatoPorDefecto, leerFormato, type FormatoHoja } from "./hoja";
 import { cajaInicial, compactar, fluir, leerCaja, primerHueco, TAMANOS, type Caja, type Cajas } from "./rejilla";
 
-export type Pagina = { id: string; nombre: string; visuales: Visual[] };
+/** Una página: su hoja (tamaño, orientación y filtros) y sus visuales. */
+export type Pagina = { id: string; nombre: string; formato: FormatoHoja; visuales: Visual[] };
 export type Informe = { paginas: Pagina[] };
 
 let contador = 0;
 export const nuevoId = (letra: string) => `${letra}${Date.now().toString(36)}-${++contador}`;
 
-export const paginaNueva = (nombre: string): Pagina => ({ id: nuevoId("p"), nombre, visuales: [] });
+/** Una página nueva copia la hoja de la que se indique (así todas las del informe salen iguales). */
+export const paginaNueva = (nombre: string, formato: FormatoHoja = formatoPorDefecto()): Pagina =>
+  ({ id: nuevoId("p"), nombre, formato: { ...formato }, visuales: [] });
 
 export function visualNuevo(tipo: TipoVisual): Visual {
   const opciones = opcionesPorDefecto();
@@ -79,6 +83,7 @@ function leerVisual(x: unknown): Leido | null {
   opciones.notas = notasLeidas(opciones.notas);
   opciones.selectorCampos = textos(opciones.selectorCampos);
   opciones.selectorMedidas = textos(opciones.selectorMedidas);
+  if (!Number.isInteger(opciones.tono) || (opciones.tono as number) < -1 || (opciones.tono as number) > 11) opciones.tono = -1;
   return {
     id: texto(v.id) || nuevoId("v"), tipo, titulo: texto(v.titulo), caja: leerCaja(v.caja), anchoAntiguo: v.ancho,
     categorias: textos(v.categorias), serie: texto(v.serie),
@@ -119,7 +124,7 @@ export function leerInforme(x: unknown): Informe {
   const paginas = (Array.isArray(lista) ? lista : []).map((p, i) => {
     const o = objeto(p);
     return {
-      id: texto(o.id) || nuevoId("p"), nombre: texto(o.nombre) || `Página ${i + 1}`,
+      id: texto(o.id) || nuevoId("p"), nombre: texto(o.nombre) || `Página ${i + 1}`, formato: leerFormato(o.formato),
       visuales: distribuir((Array.isArray(o.visuales) ? o.visuales : []).map(leerVisual).filter((v): v is Leido => v !== null)),
     };
   });
@@ -138,7 +143,7 @@ export function duplicarPagina(p: Pagina, paginas: Pagina[]): Pagina {
   const usados = new Set(paginas.map(x => x.nombre));
   let nombre = `${p.nombre} (copia)`.slice(0, 60);
   for (let n = 2; usados.has(nombre); n++) nombre = `${p.nombre} (copia ${n})`.slice(0, 60);
-  return { id: nuevoId("p"), nombre, visuales: p.visuales.map(v => ({ ...structuredClone(v), id: nuevoId("v") })) };
+  return { id: nuevoId("p"), nombre, formato: { ...p.formato }, visuales: p.visuales.map(v => ({ ...structuredClone(v), id: nuevoId("v") })) };
 }
 
 /** «Tabla[Columna]» → «Columna». Lo que no tenga corchetes (una medida) se deja igual. */
