@@ -26,7 +26,7 @@ public class ServicioInformes
     };
     static readonly string[] PropiedadesPagina = { "id", "nombre", "formato", "visuales" };
     static readonly string[] PropiedadesFormato = { "tamano", "orientacion", "filtros", "ancho", "alto" };
-    static readonly string[] TamanosHoja = { "16:9", "4:3", "a4", "carta", "personalizado" };
+    static readonly string[] TamanosHoja = { "ajustar", "16:9", "4:3", "a4", "carta", "personalizado" };
     static readonly string[] Orientaciones = { "horizontal", "vertical" };
     static readonly string[] PosicionesFiltros = { "izquierda", "arriba" };
     // «ancho» es de los informes anteriores a la rejilla: se sigue admitiendo.

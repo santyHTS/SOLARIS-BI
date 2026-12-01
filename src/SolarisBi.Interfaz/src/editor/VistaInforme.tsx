@@ -8,7 +8,7 @@ import type { TipoVisual, Visual } from "../visuales/tipos";
 import { BarraHerramientas } from "./BarraHerramientas";
 import { descargarCsv } from "./descargas";
 import { Franja } from "./Franja";
-import { medidasHoja } from "./hoja";
+import { altoFila, medidasHoja } from "./hoja";
 import { IconoOrigen } from "./Iconos";
 import {
   cajaAlCambiarTipo, cajasDe, cambiarCaja, colocar, duplicarPagina, enLienzo, organizar, paginaNueva, ponerCajas, siguienteNombre, visualNuevo, type Informe,
@@ -20,7 +20,7 @@ import { PanelConfiguracion, type TrabajoFormula } from "./PanelConfiguracion";
 import { PanelDatos } from "./PanelDatos";
 import { MasFiltros, PanelFiltros } from "./PanelFiltros";
 import { ajustarSegmento, alternarElemento, elementosDe, leerArrastre, tipoPara, visualEfectivo, type Elemento } from "./pozos";
-import { ajustar, cajaInicial, compactar, type Caja, type Cajas } from "./rejilla";
+import { ajustar, cajaInicial, compactar, FILA, type Caja, type Cajas } from "./rejilla";
 import { usePlegado } from "./usePlegado";
 
 type Props = {
@@ -190,7 +190,8 @@ export function VistaInforme(p: Props) {
       <>
         {avisoDatos}
         {p.sucio && !p.publicado && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
-        <div className={`informe-lienzo hoja hoja-${pagina.formato.orientacion}`} style={{ width: `min(100%, ${hoja.ancho}px)`, aspectRatio: `${hoja.ancho} / ${hoja.alto}` }}
+        <div className={hoja ? `informe-lienzo hoja hoja-${pagina.formato.orientacion}` : "informe-lienzo ancho-completo"}
+          style={hoja ? { aspectRatio: `${hoja.ancho} / ${hoja.alto}` } : undefined}
           onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
           onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
           onDrop={e => {
@@ -203,7 +204,8 @@ export function VistaInforme(p: Props) {
               <button type="button" className="btn compacto" aria-label="Quitar la selección" onClick={() => ver(x => ({ ...x, seleccion: null }))}>✕</button>
             </span>
           )}
-          <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}>
+          <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}
+            altoFila={ancho => altoFila(pagina.formato, ancho, FILA)}>
             {marco}
           </LienzoLibre>
           {delLienzo.length === 0 && (
@@ -230,20 +232,21 @@ export function VistaInforme(p: Props) {
   // Vista publicada: las páginas arriba, como pestañas, y debajo el informe.
   if (p.publicado) return <div className="informe-publicado">{paginas}{cuerpo}</div>;
 
-  // Editor: configuración y datos a la izquierda (plegados, una franja cada uno); el informe ocupa el resto.
+  // Editor: el informe ocupa todo el ancho; Configuración flota a la izquierda y Datos a la derecha, por encima del lienzo.
+  // Plegados, cada uno es una pestaña pequeña en su borde.
   return (
-    <div className="informe" onKeyDown={e => { if (e.key === "Escape" && editando && !formula) elegir(null); }}>
-      {p.puedeEditar && (sinConfig
+    <div className="informe informe-flotantes" onKeyDown={e => { if (e.key === "Escape" && editando && !formula) elegir(null); }}>
+      {p.puedeEditar && <div className={`flotante flotante-izq${sinConfig ? " plegado" : ""}`}>{sinConfig
         ? <Franja titulo="Configuración" lado="izquierda" abrir={plegarConfig} />
         : <PanelConfiguracion modeloId={p.modeloId} version={version} def={p.def} elementos={elementos} informe={p.informe}
             visual={seleccionado} efectivo={seleccionado ? efectivo(seleccionado) : null}
             filtrosPagina={seleccionado ? filtrosPara(seleccionado.id, estado) : []} ruta={seleccionado ? vista.rutas[seleccionado.id] ?? [] : []}
             visualesPagina={pagina.visuales} cambiar={actualizar} cambiarCaja={c => { if (seleccionado) ponerCaja(seleccionado, c); }}
-            elegirVisual={elegir} formula={formula} trabajarFormula={trabajarFormula} aplicarMedida={p.aplicarMedida} plegar={plegarConfig} />)}
-      {p.puedeEditar && (sinDatos
-        ? <Franja titulo="Datos" lado="izquierda" abrir={plegarDatos} />
+            elegirVisual={elegir} formula={formula} trabajarFormula={trabajarFormula} aplicarMedida={p.aplicarMedida} plegar={plegarConfig} />}</div>}
+      {p.puedeEditar && <div className={`flotante flotante-der${sinDatos ? " plegado" : ""}`}>{sinDatos
+        ? <Franja titulo="Datos" lado="derecha" abrir={plegarDatos} />
         : <PanelDatos def={p.def} catalogo={p.catalogo} elementos={elementos} seleccionado={seleccionado} alElegir={elegirElemento}
-            alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />)}
+            alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />}</div>}
 
       <div className="informe-centro">
         {p.puedeEditar && (

@@ -39,13 +39,56 @@
 .area-trabajo > .portal { padding-top: 14px; }
 .cuerpo > h1 { display: block; margin: 0 0 4px; font-size: 18px; }
 
-/* ===== El informe: la hoja sobre la mesa ===== */
-.informe-lienzo-columna { padding: 14px; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
-.informe-lienzo.hoja { justify-self: center; height: auto; min-height: 0; padding: 10px 0; background: var(--s-fondo);
+/* ===== El informe: a todo el ancho (como SOLARIS) o en una hoja fija que se escala al ancho ===== */
+.informe-lienzo.ancho-completo { min-height: 50vh; }
+.informe-lienzo.hoja { width: 100%; height: auto; min-height: 0; padding: 8px 0; background: var(--s-fondo);
   border: 1px solid var(--s-borde-fuerte); border-radius: 4px; box-shadow: var(--s-sombra-2); }
-.informe-lienzo.hoja > .lienzo-libre { margin: 0 6px; }
+.informe-lienzo.hoja > .lienzo-libre { margin: 0 4px; }
 .informe-lienzo.hoja .lienzo-vacio { margin: 24px; }
-.editor-publicado .informe-lienzo-columna, .presentacion .informe-lienzo-columna { background: transparent; border-color: transparent; }
+/* Una hoja fija se ve sobre una mesa gris; a ancho completo no hay mesa: el informe es la página. */
+.informe-lienzo-columna:has(> .hoja) { padding: 10px; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.editor-publicado .informe-lienzo-columna, .presentacion .informe-lienzo-columna { background: transparent; border-color: transparent; padding: 0; }
+
+/* ===== Editor: Configuración flota a la izquierda y Datos a la derecha, sobre el lienzo ===== */
+.cuerpo.editor .editor-con-carril { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
+.cuerpo.editor .carril-vistas { top: calc(var(--alto-cabecera) + 8px); padding: 4px 2px; }
+.cuerpo.editor .carril-vistas button { width: 36px; height: 36px; }
+.informe.informe-flotantes { position: relative; display: block; padding: 0 30px; }
+.informe-flotantes > .informe-centro { width: 100%; }
+.flotante { position: absolute; top: 0; bottom: 0; z-index: 30; pointer-events: none; }
+.flotante-izq { left: 0; }
+.flotante-der { right: 0; }
+.flotante > * { pointer-events: auto; position: sticky; top: calc(var(--bajo-cabecera) + 6px); }
+.flotante > .panel-lateral { max-height: calc(100vh - var(--bajo-cabecera) - 14px); box-shadow: var(--s-sombra-2); border-color: var(--s-borde-fuerte); border-radius: var(--radio); }
+.flotante-izq > .panel-lateral { border-top: 3px solid var(--s-acento); }
+.flotante-der > .panel-lateral { border-top: 3px solid var(--s-acento); }
+.flotante .panel-config { width: 320px; }
+.flotante .panel-datos { width: 260px; }
+/* Plegado: una pestaña estrecha pegada a su borde, sin tapar el lienzo. */
+.flotante > .franja { width: 26px; height: auto; min-height: 150px; padding: 10px 0; gap: 10px; border-radius: var(--radio-sm); background: var(--s-superficie); box-shadow: var(--s-sombra-1); }
+.flotante > .franja .franja-texto { font-size: 12px; }
+.flotante > .franja .franja-flecha { font-size: 15px; }
+.flotante-izq > .franja { border-left: 3px solid var(--s-acento); }
+.flotante-der > .franja { border-right: 3px solid var(--s-acento); }
+@media (prefers-reduced-motion: no-preference) {
+  .flotante > .panel-lateral { animation: entrar-panel 180ms var(--curva); }
+  .flotante-der > .panel-lateral { animation-name: entrar-panel-der; }
+}
+@keyframes entrar-panel { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes entrar-panel-der { from { opacity: 0; transform: translateX(12px); } }
+
+/* ===== Cinta, herramientas y páginas más compactas: más alto para el informe ===== */
+.cuerpo.editor .cinta { gap: 8px; margin-bottom: 6px; }
+.cuerpo.editor .cinta .btn { min-height: 30px; padding: 0 10px; }
+.cuerpo.editor .cinta select { min-height: 30px; padding: 2px 8px; }
+.informe-flotantes .informe-centro { gap: 6px; }
+.informe-flotantes .barra-herramientas { padding: 3px 8px; }
+.informe-flotantes .barra-iconos button { width: 30px; height: 28px; }
+.informe-flotantes .barra-acciones .btn { min-height: 28px; }
+.informe-flotantes .paginas { padding: 3px 6px; border-bottom-width: 2px; }
+.informe-flotantes .pagina { padding: 4px 12px; }
+.informe-flotantes .informe-cuerpo { gap: 10px; }
+.informe-flotantes .tarjeta-filtros { width: 250px; }
 
 /* Lo que falta para tener datos: una franja encima de la hoja, sin taparla. */
 .aviso-datos { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 14px; background: var(--s-superficie);
@@ -93,6 +136,12 @@
 .visual.tono .medidor-valor { stroke: var(--tono); }
 .visual.tono-cifra .cifra { color: var(--tono); }
 
+@media (max-width: 1100px) {
+  .informe.informe-flotantes { padding: 0; }
+  .flotante { position: static; }
+  .flotante > * { position: static; }
+  .flotante .panel-config, .flotante .panel-datos { width: auto; }
+}
 @media (max-width: 760px) {
   .app-marco { grid-template-columns: minmax(0, 1fr); }
   .carril-app { position: sticky; top: var(--alto-cabecera); flex-direction: row; height: auto; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--s-borde); }

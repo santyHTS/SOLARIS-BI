@@ -23,6 +23,8 @@ type Props = {
   /** Vista publicada: el informe a pantalla completa. */
   alPresentar?: () => void;
   alVolver: () => void; alObtenerDatos: () => void; alActualizar: () => void; alGuardar: () => void; alHistorial: () => void;
+  /** Solo el propietario: quién puede ver o editar este informe. */
+  acceso?: { abierto: boolean; alternar: () => void };
 };
 
 /** La cinta del editor: acciones del modelo y estado de los datos. En la vista publicada solo quedan el nombre y el estado. */
@@ -48,6 +50,7 @@ export function BarraEditor(p: Props) {
           <button type="button" className="btn boton-icono" onClick={p.alActualizar} disabled={p.ocupado}><Icono n="actualizar" /> Actualizar datos</button>
           <button type="button" className="btn boton-icono" onClick={p.alGuardar} disabled={!p.sucio}><Icono n="guardar" /> Guardar{p.sucio ? " *" : ""}</button>
           <button type="button" className="btn" onClick={p.alHistorial} aria-expanded={p.historialAbierto}>{p.historialAbierto ? "Ocultar historial" : "Historial"}</button>
+          {p.acceso && <button type="button" className="btn" aria-expanded={p.acceso.abierto} onClick={p.acceso.alternar}>Acceso</button>}
           <select aria-label="Cada cuánto se actualizan los datos" value={p.intervalo} onChange={e => p.cambiarIntervalo(Number(e.target.value))}>
             {INTERVALOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select>

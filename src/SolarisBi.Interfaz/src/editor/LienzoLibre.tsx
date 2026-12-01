@@ -22,12 +22,15 @@ type Props = {
   /** Posiciones nuevas tras mover o redimensionar `id`. */
   alColocar: (id: string, cajas: Cajas) => void;
   alElegir: (id: string) => void;
+  /** Alto de una fila según el ancho del lienzo (en una hoja fija se escala con ella). Por defecto, 8 px. */
+  altoFila?: (ancho: number) => number;
   children: (v: Visual) => ReactNode;
 };
 
 /** El lienzo: cada visual en su caja. Se mueven arrastrando la cabecera y se estiran desde bordes y esquinas. */
-export function LienzoLibre({ visuales, editable, seleccionado, alColocar, alElegir, children }: Props) {
+export function LienzoLibre({ visuales, editable, seleccionado, alColocar, alElegir, altoFila, children }: Props) {
   const { ref, ancho } = useTamano();
+  const fila = altoFila ? altoFila(ancho) : FILA;
   const [gesto, setGesto] = useState<Gesto | null>(null);
   const actual = useRef<Gesto | null>(null);
   const ignorarClic = useRef(false);
@@ -40,8 +43,8 @@ export function LienzoLibre({ visuales, editable, seleccionado, alColocar, alEle
   const vista = gesto?.movido ? resultado(base, gesto) : base;
 
   // Los escuchadores van en la ventana para no perder el gesto si el puntero sale de la caja.
-  const datos = useRef({ base, columna, visuales, alColocar, alElegir, resultado });
-  useEffect(() => { datos.current = { base, columna, visuales, alColocar, alElegir, resultado }; });
+  const datos = useRef({ base, columna, fila, visuales, alColocar, alElegir, resultado });
+  useEffect(() => { datos.current = { base, columna, fila, visuales, alColocar, alElegir, resultado }; });
   const enGesto = gesto !== null;
   useEffect(() => {
     if (!enGesto) return;
@@ -52,7 +55,7 @@ export function LienzoLibre({ visuales, editable, seleccionado, alColocar, alEle
       const movido = g.movido || Math.abs(dx) > 4 || Math.abs(dy) > 4;
       if (!movido) return;
       const v = datos.current.visuales.find(x => x.id === g.id)!;
-      const enCols = Math.round(dx / datos.current.columna), enFilas = Math.round(dy / FILA);
+      const enCols = Math.round(dx / datos.current.columna), enFilas = Math.round(dy / datos.current.fila);
       const caja = g.asa ? redimensionar(g.origen, g.asa, enCols, enFilas, v.tipo, v.opciones.mantenerProporcion || e.shiftKey) : desplazar(g.origen, enCols, enFilas);
       actual.current = { ...g, actual: caja, movido };
       setGesto(actual.current);
@@ -114,17 +117,17 @@ export function LienzoLibre({ visuales, editable, seleccionado, alColocar, alEle
   }
 
   const orden = [...visuales].sort((a, b) => vista[a.id].y - vista[b.id].y || vista[a.id].x - vista[b.id].x).map(v => v.id);
-  const alto = fondo([...Object.values(vista), ...(gesto ? [gesto.actual] : [])]) * FILA + (movible ? 96 : 0);
+  const alto = fondo([...Object.values(vista), ...(gesto ? [gesto.actual] : [])]) * fila + (movible ? 96 : 0);
 
   return (
     <div ref={ref} className={`lienzo-libre ${apilado ? "apilado" : ""} ${gesto?.movido ? "en-gesto" : ""}`} style={apilado ? undefined : { height: alto }}>
-      {ancho > 0 && gesto?.movido && <div className="caja-destino" style={enPixeles(vista[gesto.id], columna)} aria-hidden="true" />}
+      {ancho > 0 && gesto?.movido && <div className="caja-destino" style={enPixeles(vista[gesto.id], columna, fila)} aria-hidden="true" />}
       {ancho > 0 && visuales.map(v => {
         const arrastrando = gesto?.movido && gesto.id === v.id;
         // El orden en el documento no cambia al mover (así no se pierde el foco); apilado, se ordena con «order».
         const estilo = apilado
           ? { order: orden.indexOf(v.id), height: v.caja.h * FILA - HUECO }
-          : enPixeles(arrastrando ? gesto.actual : vista[v.id], columna);
+          : enPixeles(arrastrando ? gesto.actual : vista[v.id], columna, fila);
         return (
           <div key={v.id} className={`caja ${seleccionado === v.id ? "seleccionada" : ""} ${arrastrando ? "arrastrando" : ""} ${movible ? "movible" : ""}`}
             style={estilo} onPointerDown={e => desdeCabecera(e, v)}

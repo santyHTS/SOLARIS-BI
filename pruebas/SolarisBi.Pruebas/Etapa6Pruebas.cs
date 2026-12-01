@@ -122,6 +122,10 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
         Assert.Equal("vertical", formato.GetProperty("orientacion").GetString());
         Assert.Equal("arriba", formato.GetProperty("filtros").GetString());
         Assert.Equal(1400, formato.GetProperty("ancho").GetInt32());
+
+        const string anchoCompleto = """{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"ajustar"},"visuales":[]}]}""";
+        var otro = new StringContent($"{{\"definicion\":{anchoCompleto},\"version\":1}}", System.Text.Encoding.UTF8, "application/json");
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsync($"/api/modelos/{id}/informe", otro)).StatusCode);
     }
 
     [Fact]

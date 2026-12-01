@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { claseTono, opcionesPorDefecto, type Visual } from "../visuales/tipos";
-import { formatoPorDefecto, leerFormato, medidasHoja } from "./hoja";
+import { altoFila, formatoPorDefecto, leerFormato, medidasHoja } from "./hoja";
 import { duplicarPagina, leerInforme, paginaNueva } from "./informe";
 
 describe("hoja de la página", () => {
-  it("un informe anterior (sin formato) toma la hoja 16:9 horizontal con los filtros a la izquierda", () => {
+  it("un informe anterior (sin formato) va a ancho completo, como SOLARIS, con los filtros a la izquierda", () => {
     const [p] = leerInforme({ paginas: [{ id: "p", nombre: "A", visuales: [] }] }).paginas;
     expect(p.formato).toEqual(formatoPorDefecto());
-    expect(medidasHoja(p.formato)).toEqual({ ancho: 1280, alto: 720 });
+    expect(p.formato).toMatchObject({ tamano: "ajustar", filtros: "izquierda" });
+    expect(medidasHoja(p.formato)).toBeNull();
+    expect(medidasHoja({ ...p.formato, tamano: "16:9" })).toEqual({ ancho: 1280, alto: 720 });
+  });
+  it("en una hoja fija las filas se escalan con el ancho; a ancho completo miden siempre lo mismo", () => {
+    const hoja = { ...formatoPorDefecto(), tamano: "16:9" as const };
+    expect(altoFila(hoja, 1280, 8)).toBe(8);
+    expect(altoFila(hoja, 1920, 8)).toBe(12);
+    expect(altoFila(hoja, 640, 8)).toBe(4);
+    expect(altoFila(formatoPorDefecto(), 1920, 8)).toBe(8);
+    expect(altoFila(hoja, 0, 8)).toBe(8);
   });
   it("la orientación vertical intercambia ancho y alto", () => {
     expect(medidasHoja({ ...formatoPorDefecto(), tamano: "a4", orientacion: "vertical" })).toEqual({ ancho: 794, alto: 1123 });
@@ -16,7 +26,7 @@ describe("hoja de la página", () => {
   it("lo personalizado se limita a 320–4000 px y lo desconocido vuelve al valor por defecto", () => {
     const f = leerFormato({ tamano: "personalizado", ancho: 50, alto: 9000, orientacion: "diagonal", filtros: "arriba" });
     expect(f).toMatchObject({ tamano: "personalizado", ancho: 320, alto: 4000, orientacion: "horizontal", filtros: "arriba" });
-    expect(leerFormato({ tamano: "a3" }).tamano).toBe("16:9");
+    expect(leerFormato({ tamano: "a3" }).tamano).toBe("ajustar");
     expect(leerFormato("a4")).toEqual(formatoPorDefecto());
   });
   it("una página nueva o duplicada copia la hoja sin compartirla", () => {

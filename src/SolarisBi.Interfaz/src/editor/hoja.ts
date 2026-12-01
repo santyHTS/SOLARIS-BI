@@ -1,14 +1,16 @@
 // La hoja de cada página: tamaño, orientación y dónde van los filtros. Sin interfaz.
 // Los tamaños van en píxeles CSS a 96 ppp (A4 = 297 × 210 mm). El lienzo se dibuja dentro, con su rejilla de 60 columnas.
 
-export type TamanoHoja = "16:9" | "4:3" | "a4" | "carta" | "personalizado";
+/** «ajustar»: ancho completo, como los informes de SOLARIS (sin hoja fija; el lienzo crece hacia abajo). */
+export type TamanoHoja = "ajustar" | "16:9" | "4:3" | "a4" | "carta" | "personalizado";
 export type Orientacion = "horizontal" | "vertical";
 /** «izquierda»: tarjeta vertical a la izquierda del lienzo; «arriba»: franja horizontal encima. */
 export type PosicionFiltros = "izquierda" | "arriba";
 
 export type FormatoHoja = { tamano: TamanoHoja; orientacion: Orientacion; filtros: PosicionFiltros; ancho: number; alto: number };
 
-export const TAMANOS_HOJA: Record<Exclude<TamanoHoja, "personalizado">, { nombre: string; ancho: number; alto: number }> = {
+export const NOMBRE_AJUSTAR = "Ancho completo (como SOLARIS)";
+export const TAMANOS_HOJA: Record<Exclude<TamanoHoja, "personalizado" | "ajustar">, { nombre: string; ancho: number; alto: number }> = {
   "16:9": { nombre: "Panorámica 16:9", ancho: 1280, alto: 720 },
   "4:3": { nombre: "Pantalla 4:3", ancho: 1024, alto: 768 },
   a4: { nombre: "A4", ancho: 1123, alto: 794 },
@@ -20,12 +22,13 @@ export const NOMBRE_PERSONALIZADO = "Personalizado";
 export const LADO_MINIMO = 320;
 export const LADO_MAXIMO = 4000;
 
-export const formatoPorDefecto = (): FormatoHoja => ({ tamano: "16:9", orientacion: "horizontal", filtros: "izquierda", ancho: 1280, alto: 720 });
+export const formatoPorDefecto = (): FormatoHoja => ({ tamano: "ajustar", orientacion: "horizontal", filtros: "izquierda", ancho: 1280, alto: 720 });
 
 const limitar = (v: number) => Math.min(LADO_MAXIMO, Math.max(LADO_MINIMO, Math.round(v)));
 
-/** Ancho y alto finales de la hoja, ya con la orientación aplicada. */
-export function medidasHoja(f: FormatoHoja): { ancho: number; alto: number } {
+/** Ancho y alto finales de la hoja, ya con la orientación aplicada; null con «ancho completo» (no hay hoja fija). */
+export function medidasHoja(f: FormatoHoja): { ancho: number; alto: number } | null {
+  if (f.tamano === "ajustar") return null;
   const base = f.tamano === "personalizado" ? { ancho: limitar(f.ancho), alto: limitar(f.alto) } : TAMANOS_HOJA[f.tamano];
   const largo = Math.max(base.ancho, base.alto), corto = Math.min(base.ancho, base.alto);
   return f.orientacion === "vertical" ? { ancho: corto, alto: largo } : { ancho: largo, alto: corto };
@@ -40,10 +43,20 @@ export function leerFormato(x: unknown): FormatoHoja {
   const o = x as Record<string, unknown>;
   const numero = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? limitar(v) : d);
   return {
-    tamano: de(o.tamano, ["16:9", "4:3", "a4", "carta", "personalizado"] as const, base.tamano),
+    tamano: de(o.tamano, ["ajustar", "16:9", "4:3", "a4", "carta", "personalizado"] as const, base.tamano),
     orientacion: de(o.orientacion, ["horizontal", "vertical"] as const, base.orientacion),
     filtros: de(o.filtros, ["izquierda", "arriba"] as const, base.filtros),
     ancho: numero(o.ancho, base.ancho),
     alto: numero(o.alto, base.alto),
   };
+}
+
+/**
+ * Alto en píxeles de una fila de la rejilla. En una hoja fija, la hoja se estira o encoge al ancho disponible y las filas con
+ * ella, para que se vea con su proporción real; con «ancho completo», las filas miden siempre lo mismo.
+ */
+export function altoFila(f: FormatoHoja, anchoLienzo: number, filaBase: number): number {
+  const m = medidasHoja(f);
+  if (!m || anchoLienzo <= 0) return filaBase;
+  return Math.max(2, filaBase * anchoLienzo / m.ancho);
 }

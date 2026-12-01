@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  LADO_MAXIMO, LADO_MINIMO, medidasHoja, NOMBRE_PERSONALIZADO, TAMANOS_HOJA, type FormatoHoja, type Orientacion, type PosicionFiltros, type TamanoHoja,
+  LADO_MAXIMO, LADO_MINIMO, medidasHoja, NOMBRE_AJUSTAR, NOMBRE_PERSONALIZADO, TAMANOS_HOJA, type FormatoHoja, type Orientacion, type PosicionFiltros, type TamanoHoja,
 } from "./hoja";
 
 type Props = {
@@ -12,6 +12,7 @@ type Props = {
 };
 
 const TAMANOS: [TamanoHoja, string][] = [
+  ["ajustar", NOMBRE_AJUSTAR],
   ...(Object.entries(TAMANOS_HOJA) as [TamanoHoja, { nombre: string }][]).map(([k, t]): [TamanoHoja, string] => [k, t.nombre]),
   ["personalizado", NOMBRE_PERSONALIZADO],
 ];
@@ -21,12 +22,12 @@ export function FormatoPagina({ formato, cambiar, aplicarATodas, variasPaginas }
   const [abierto, setAbierto] = useState(false);
   const f = formato;
   const poner = (p: Partial<FormatoHoja>) => cambiar({ ...f, ...p });
-  const { ancho, alto } = medidasHoja(f);
+  const m = medidasHoja(f);
 
   return (
     <div className="formato-pagina">
       <button type="button" className="btn compacto" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
-        title="Tamaño, orientación y filtros de esta página">Hoja · {ancho} × {alto}</button>
+        title="Tamaño, orientación y filtros de esta página">Hoja · {m ? `${m.ancho} × ${m.alto}` : "ancho completo"}</button>
       {abierto && (
         <div className="formato-pagina-panel" role="group" aria-label="Hoja de la página"
           onKeyDown={e => { if (e.key === "Escape") setAbierto(false); }}>
@@ -43,11 +44,12 @@ export function FormatoPagina({ formato, cambiar, aplicarATodas, variasPaginas }
                 <input type="number" min={LADO_MINIMO} max={LADO_MAXIMO} value={f.alto} onChange={e => poner({ alto: Number(e.target.value) })} /></label>
             </div>
           )}
-          <Segmentado etiqueta="Orientación" valor={f.orientacion} cambiar={o => poner({ orientacion: o })}
-            opciones={[["horizontal", "Horizontal"], ["vertical", "Vertical"]] as [Orientacion, string][]} />
+          {m && <Segmentado etiqueta="Orientación" valor={f.orientacion} cambiar={o => poner({ orientacion: o })}
+            opciones={[["horizontal", "Horizontal"], ["vertical", "Vertical"]] as [Orientacion, string][]} />}
           <Segmentado etiqueta="Filtros" valor={f.filtros} cambiar={x => poner({ filtros: x })}
             opciones={[["izquierda", "A la izquierda"], ["arriba", "Arriba, en fila"]] as [PosicionFiltros, string][]} />
-          <p className="suave panel-nota">El lienzo se ajusta al ancho disponible manteniendo la proporción de la hoja.</p>
+          <p className="suave panel-nota">{m ? "La hoja ocupa todo el ancho disponible y mantiene su proporción: los visuales se escalan con ella."
+            : "Sin hoja fija: el informe usa todo el ancho de la pantalla y crece hacia abajo, como en SOLARIS."}</p>
           {variasPaginas && <button type="button" className="btn compacto" onClick={aplicarATodas}>Aplicar a todas las páginas</button>}
         </div>
       )}

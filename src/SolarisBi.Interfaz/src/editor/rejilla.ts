@@ -164,7 +164,7 @@ export function moverConTeclado(cajas: Cajas, id: string, flecha: Flecha): Cajas
   return compactar({ ...cajas, [id]: { ...c, y } }, id);
 }
 
-/** Dónde se pinta una caja, en píxeles. */
-export const enPixeles = (c: Caja, anchoColumna: number) => ({
-  left: c.x * anchoColumna + HUECO / 2, top: c.y * FILA, width: c.w * anchoColumna - HUECO, height: c.h * FILA - HUECO,
+/** Dónde se pinta una caja, en píxeles. `fila` es el alto de una fila (8 px, o escalado en una hoja fija). */
+export const enPixeles = (c: Caja, anchoColumna: number, fila = FILA) => ({
+  left: c.x * anchoColumna + HUECO / 2, top: c.y * fila, width: c.w * anchoColumna - HUECO, height: c.h * fila - HUECO,
 });

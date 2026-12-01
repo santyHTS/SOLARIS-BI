@@ -14,6 +14,17 @@ Rama `diseno/layout-software-y-hojas`. Hecho por Claude el 01/12/2026; lo que fa
 | Los filtros siempre en una tarjeta vertical a la izquierda | Por página: **a la izquierda** o **arriba, en fila** |
 | Las tarjetas siempre en naranja | **Color de la tarjeta** (sección «Colores»): SOLARIS (predeterminado) o uno de los 12 de la paleta; **el degradado se conserva** y la cifra puede ir en ese color. También en medidor, anillos, columnas y líneas, y texto |
 
+## Segunda vuelta (01/12/2026): más sitio para el informe
+
+| Antes | Ahora |
+|---|---|
+| La hoja 16:9 se quedaba en 1280 px como máximo, dentro de una mesa gris | **Por defecto, «Ancho completo (como SOLARIS)»**: el informe usa todo el ancho y crece hacia abajo, sin mesa. Las hojas fijas (16:9, A4…) siguen disponibles y ahora **se escalan al ancho disponible**, filas incluidas (`altoFila` en `hoja.ts`), así que se ven con su proporción real |
+| Configuración y Datos ocupaban dos columnas a la izquierda y empujaban el lienzo | **Paneles flotantes**: Configuración a la izquierda y Datos a la derecha, por encima del lienzo y con sombra. Plegados son una pestaña estrecha en su borde. El lienzo no cambia de ancho al abrirlos |
+| «Acceso» ocupaba una fila propia bajo la cinta | Está dentro de la cinta, junto a «Historial» |
+| Cinta, herramientas y páginas con mucho relleno | Más compactas: el lienzo empieza unos 80 px más arriba |
+
+Con una pantalla de 1880 px, el lienzo pasa de unos 1100 px a 1400 px de ancho. Por debajo de 1100 px de ventana, los paneles dejan de flotar y se apilan.
+
 ## Dónde está
 
 | Capa | Fichero | Qué hace |
@@ -29,11 +40,11 @@ Contrato de la página guardada:
 
 ```json
 { "id": "p1", "nombre": "Resumen",
-  "formato": { "tamano": "16:9|4:3|a4|carta|personalizado", "orientacion": "horizontal|vertical", "filtros": "izquierda|arriba", "ancho": 1280, "alto": 720 },
+  "formato": { "tamano": "ajustar|16:9|4:3|a4|carta|personalizado", "orientacion": "horizontal|vertical", "filtros": "izquierda|arriba", "ancho": 1280, "alto": 720 },
   "visuales": [ … ] }
 ```
 
-Un informe guardado antes no tiene `formato`: se lee como 16:9 horizontal con los filtros a la izquierda. El tono va en `opciones.tono` (−1 = SOLARIS, 0–11 = serie) y `opciones.tonoCifra`.
+Un informe guardado antes no tiene `formato`: se lee como «ancho completo» (`ajustar`) con los filtros a la izquierda. El tono va en `opciones.tono` (−1 = SOLARIS, 0–11 = serie) y `opciones.tonoCifra`.
 
 ## Pruebas
 

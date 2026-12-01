@@ -225,7 +225,8 @@ export function EditorModelo({ id, puedeEditar, alCerrar, alContexto, vistaInici
         puedeEditar={editable} sucio={hayCambios} ocupado={ocupado} estado={estado} historialAbierto={!!historial}
         modo={publicado ? "publicado" : "editor"} cambiarModo={editable ? setModo : undefined}
         alPresentar={() => { presentacion.current?.requestFullscreen().catch(() => setError("El navegador no deja poner el informe a pantalla completa.")); }}
-        alVolver={volver} alObtenerDatos={() => setAsistente({})} alActualizar={actualizar} alGuardar={guardar} alHistorial={verHistorial} />
+        alVolver={volver} alObtenerDatos={() => setAsistente({})} alActualizar={actualizar} alGuardar={guardar} alHistorial={verHistorial}
+        acceso={rol === "Propietario" && !publicado ? { abierto: verAcceso, alternar: () => setVerAcceso(!verAcceso) } : undefined} />
 
       {error && <div className="aviso error" role="alert">{error.split("\n").map((l, i) => <div key={i}>{l}</div>)}</div>}
       {aviso && <div className="aviso ok" role="status">{aviso}</div>}
@@ -245,8 +246,6 @@ export function EditorModelo({ id, puedeEditar, alCerrar, alContexto, vistaInici
           {estado?.tablas && estado.tablas.some(t => t.avisos.length > 0 || t.truncada) &&
             <div className="aviso atencion">{estado.tablas.filter(t => t.avisos.length).map(t => <div key={t.nombre}><b>{t.nombre}:</b> {t.avisos.join(" ")}</div>)}</div>}
 
-          {rol === "Propietario" && <button type="button" className="btn" aria-expanded={verAcceso}
-            onClick={() => setVerAcceso(!verAcceso)}>Acceso</button>}
           {rol === "Propietario" && verAcceso && <AccesoModelo modeloId={id} nombre={nombre} />}
           {historial && (
             <div className="tarjeta">
