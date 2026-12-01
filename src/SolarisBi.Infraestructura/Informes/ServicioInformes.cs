@@ -25,12 +25,13 @@ public class ServicioInformes
         "medidor", "anillos", "treemap", "embudo", "cascada", "tabla", "matriz", "segmentacion", "texto",
     };
     static readonly string[] PropiedadesPagina = { "id", "nombre", "formato", "visuales" };
-    static readonly string[] PropiedadesFormato = { "tamano", "orientacion", "filtros", "ancho", "alto" };
+    static readonly string[] PropiedadesFormato = { "tamano", "orientacion", "filtros", "colocacion", "ancho", "alto" };
+    static readonly string[] Colocaciones = { "auto", "libre" };
     static readonly string[] TamanosHoja = { "ajustar", "16:9", "4:3", "a4", "carta", "personalizado" };
     static readonly string[] Orientaciones = { "horizontal", "vertical" };
     static readonly string[] PosicionesFiltros = { "izquierda", "arriba" };
     // «ancho» es de los informes anteriores a la rejilla: se sigue admitiendo.
-    static readonly string[] PropiedadesVisual = { "id", "tipo", "titulo", "ancho", "caja", "categorias", "serie", "valores", "lineas", "opciones" };
+    static readonly string[] PropiedadesVisual = { "id", "tipo", "titulo", "ancho", "caja", "categorias", "serie", "valores", "lineas", "opciones", "grupo" };
     static readonly string[] PropiedadesCaja = { "x", "y", "w", "h" };
 
     readonly BiContexto _db;
@@ -115,6 +116,8 @@ public class ServicioInformes
                 var tipo = Texto(v, "tipo", 20, "El tipo de un visual");
                 if (!TiposVisual.Contains(tipo)) throw new ErrorValidacion($"El tipo de visual «{tipo}» no existe.");
                 if (v.TryGetProperty("caja", out var caja)) ValidarCaja(caja);
+                // Grupo de la colocación libre: un identificador corto, nada más.
+                if (v.TryGetProperty("grupo", out _)) Texto(v, "grupo", 60, "El grupo de un visual");
             }
         }
     }
@@ -154,6 +157,7 @@ public class ServicioInformes
         Uno("tamano", TamanosHoja);
         Uno("orientacion", Orientaciones);
         Uno("filtros", PosicionesFiltros);
+        Uno("colocacion", Colocaciones);
         Lado("ancho");
         Lado("alto");
     }

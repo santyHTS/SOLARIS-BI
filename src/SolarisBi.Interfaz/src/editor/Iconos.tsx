@@ -76,6 +76,22 @@ const UI = {
   // Modo del informe: editarlo o verlo como quedará publicado.
   lapiz: <><path className="t" d="M4 20l1-4L16 5l3 3L8 19z" /><path className="a gr" d="M14 7l3 3" /></>,
   ojo: <><path className="t" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle className="a" cx="12" cy="12" r="2.8" /></>,
+  // Organizar en colocación libre: alinear, repartir, igualar, agrupar y delante/detrás.
+  alIzquierda: <><path className="a gr" d="M4 3v18" /><rect className="r" x="6" y="6" width="12" height="4" /><rect className="r" x="6" y="14" width="7" height="4" /></>,
+  alCentro: <><path className="a gr" d="M12 3v18" /><rect className="r" x="5" y="6" width="14" height="4" /><rect className="r" x="8" y="14" width="8" height="4" /></>,
+  alDerecha: <><path className="a gr" d="M20 3v18" /><rect className="r" x="6" y="6" width="12" height="4" /><rect className="r" x="11" y="14" width="7" height="4" /></>,
+  alArriba: <><path className="a gr" d="M3 4h18" /><rect className="r" x="6" y="6" width="4" height="12" /><rect className="r" x="14" y="6" width="4" height="7" /></>,
+  alMedio: <><path className="a gr" d="M3 12h18" /><rect className="r" x="6" y="5" width="4" height="14" /><rect className="r" x="14" y="8" width="4" height="8" /></>,
+  alAbajo: <><path className="a gr" d="M3 20h18" /><rect className="r" x="6" y="6" width="4" height="12" /><rect className="r" x="14" y="11" width="4" height="7" /></>,
+  repartirH: <><path className="t" d="M3 4v16M21 4v16" /><rect className="r" x="6" y="8" width="3.5" height="8" /><rect className="ra" x="10.25" y="8" width="3.5" height="8" /><rect className="r" x="14.5" y="8" width="3.5" height="8" /></>,
+  repartirV: <><path className="t" d="M4 3h16M4 21h16" /><rect className="r" x="8" y="6" width="8" height="3.5" /><rect className="ra" x="8" y="10.25" width="8" height="3.5" /><rect className="r" x="8" y="14.5" width="8" height="3.5" /></>,
+  igualAncho: <><rect className="r" x="5" y="5" width="14" height="5" /><rect className="r" x="5" y="14" width="14" height="5" /><path className="a" d="M3 12h18M3 12l2-2M3 12l2 2M21 12l-2-2M21 12l-2 2" /></>,
+  igualAlto: <><rect className="r" x="5" y="5" width="5" height="14" /><rect className="r" x="14" y="5" width="5" height="14" /><path className="a" d="M12 3v18M12 3l-2 2M12 3l2 2M12 21l-2-2M12 21l2-2" /></>,
+  agrupar: <><rect className="t" x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 2" /><rect className="r" x="6" y="6" width="6" height="5" /><rect className="ra" x="11" y="12" width="7" height="6" /></>,
+  desagrupar: <><rect className="r" x="3" y="4" width="8" height="7" /><rect className="ra" x="13" y="13" width="8" height="7" /><path className="t" d="M14 4h6v6M4 14v6h6" /></>,
+  alFrente: <><rect className="t" x="3" y="3" width="11" height="11" /><rect className="ra" x="9" y="9" width="12" height="12" /></>,
+  alFondo: <><rect className="ra" x="3" y="3" width="11" height="11" /><rect className="tapa" x="9" y="9" width="12" height="12" /></>,
+  papelera: <path className="t" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
   // Carril de la aplicación: informes, orígenes y conexiones, modelos y espacios.
   informes: <><rect className="t" x="3.5" y="3.5" width="17" height="17" rx="2.5" /><rect className="ra" x="6.5" y="6.5" width="5" height="4" rx="1" /><path className="t" d="M14 7.5h3.5M6.5 14h11M6.5 17h7" /></>,
   enchufe: <><path className="t" d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0z" /><path className="a gr" d="M12 16v5" /></>,

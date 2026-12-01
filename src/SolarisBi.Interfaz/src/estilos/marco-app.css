@@ -49,22 +49,19 @@
 .informe-lienzo-columna:has(> .hoja) { padding: 10px; background: var(--s-fondo-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
 .editor-publicado .informe-lienzo-columna, .presentacion .informe-lienzo-columna { background: transparent; border-color: transparent; padding: 0; }
 
-/* ===== Editor: Configuración flota a la izquierda y Datos a la derecha, sobre el lienzo ===== */
+/* ===== Editor: Configuración fija a la izquierda y Datos fija a la derecha; el informe en medio, sin taparse ===== */
 .cuerpo.editor .editor-con-carril { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
 .cuerpo.editor .carril-vistas { top: calc(var(--alto-cabecera) + 8px); padding: 4px 2px; }
 .cuerpo.editor .carril-vistas button { width: 36px; height: 36px; }
-.informe.informe-flotantes { position: relative; display: block; padding: 0 30px; }
-.informe-flotantes > .informe-centro { width: 100%; }
-.flotante { position: absolute; top: 0; bottom: 0; z-index: 30; pointer-events: none; }
-.flotante-izq { left: 0; }
-.flotante-der { right: 0; }
-.flotante > * { pointer-events: auto; position: sticky; top: calc(var(--bajo-cabecera) + 6px); }
-.flotante > .panel-lateral { max-height: calc(100vh - var(--bajo-cabecera) - 14px); box-shadow: var(--s-sombra-2); border-color: var(--s-borde-fuerte); border-radius: var(--radio); }
-.flotante-izq > .panel-lateral { border-top: 3px solid var(--s-acento); }
-.flotante-der > .panel-lateral { border-top: 3px solid var(--s-acento); }
-.flotante .panel-config { width: 320px; }
-.flotante .panel-datos { width: 260px; }
-/* Plegado: una pestaña estrecha pegada a su borde, sin tapar el lienzo. */
+.informe.informe-flotantes { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.informe-flotantes > .flotante-izq { grid-column: 1; grid-row: 1; }
+.informe-flotantes > .informe-centro { grid-column: 2; grid-row: 1; width: auto; }
+.informe-flotantes > .flotante-der { grid-column: 3; grid-row: 1; }
+.flotante { position: sticky; top: calc(var(--bajo-cabecera) + 6px); z-index: 5; align-self: start; }
+.flotante > .panel-lateral { position: static; max-height: calc(100vh - var(--bajo-cabecera) - 14px); box-shadow: var(--s-sombra-1); border-radius: var(--radio); border-top: 3px solid var(--s-acento); }
+.flotante .panel-config { width: 310px; }
+.flotante .panel-datos { width: 240px; }
+/* Plegado: una pestaña estrecha en su lado; el informe gana ese ancho. */
 .flotante > .franja { width: 26px; height: auto; min-height: 150px; padding: 10px 0; gap: 10px; border-radius: var(--radio-sm); background: var(--s-superficie); box-shadow: var(--s-sombra-1); }
 .flotante > .franja .franja-texto { font-size: 12px; }
 .flotante > .franja .franja-flecha { font-size: 15px; }
@@ -137,9 +134,9 @@
 .visual.tono-cifra .cifra { color: var(--tono); }
 
 @media (max-width: 1100px) {
-  .informe.informe-flotantes { padding: 0; }
+  .informe.informe-flotantes { grid-template-columns: minmax(0, 1fr); }
+  .informe-flotantes > .flotante-izq, .informe-flotantes > .informe-centro, .informe-flotantes > .flotante-der { grid-column: 1; grid-row: auto; }
   .flotante { position: static; }
-  .flotante > * { position: static; }
   .flotante .panel-config, .flotante .panel-datos { width: auto; }
 }
 @media (max-width: 760px) {

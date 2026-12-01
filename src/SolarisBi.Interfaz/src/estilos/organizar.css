@@ -1,0 +1,59 @@
+/* =============================================================================
+   COLOCACIÓN LIBRE Y ORGANIZAR (como Looker Studio) · FICHAS DE MEDIDAS DEL PANEL DE CONFIGURACIÓN.
+   Sin ningún color a mano: todo sale de los tokens --s-*.
+   ============================================================================= */
+
+/* ===== Barra de organizar, dentro de la barra de herramientas ===== */
+.barra-organizar { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding-left: 10px; border-left: 1px solid var(--s-borde); }
+.barra-organizar .barra-iconos { padding-right: 8px; border-right: 1px solid var(--s-borde); }
+.barra-organizar .barra-iconos:last-child { border-right: 0; }
+.barra-organizar .barra-iconos button:disabled { opacity: .35; cursor: not-allowed; }
+.barra-organizar .barra-iconos button:disabled:hover { background: transparent; border-color: transparent; }
+.barra-organizar .barra-rotulo { color: var(--s-acento-osc); }
+.segmentado.colocacion { padding: 1px; }
+.segmentado.colocacion button { padding: 3px 9px; font-size: 11.5px; }
+.icono .tapa { fill: var(--s-superficie); stroke: currentColor; stroke-width: 1.5; }
+
+/* ===== Lienzo: varios seleccionados, grupos y recuadro de selección ===== */
+.caja.en-seleccion > .visual { outline-style: dashed; box-shadow: 0 0 0 4px var(--s-acento-sutil), var(--s-sombra-1); }
+.caja.en-seleccion .asa { opacity: 0; }
+.caja.en-grupo:not(.seleccionada) > .visual { box-shadow: inset 0 0 0 1px var(--s-borde-fuerte), var(--s-sombra-1); }
+.recuadro-seleccion { position: absolute; z-index: 200; pointer-events: none; background: var(--s-acento-sutil);
+  border: 1px dashed var(--s-acento); border-radius: 4px; }
+/* En colocación libre se ve la rejilla al mover, para soltar con precisión. */
+.lienzo-libre.colocacion-libre.en-gesto { background-image: radial-gradient(circle, var(--s-borde-fuerte) 1px, transparent 1.5px);
+  background-size: calc(100% / 60) 16px; }
+
+/* ===== Fichas de medidas: una fila por medida con su valor; el detalle, al desplegar ===== */
+.medidas-visual { display: grid; gap: 6px; }
+.fila-medida { border: 1px solid var(--s-borde); border-radius: var(--radio-sm); background: var(--s-superficie); overflow: hidden; }
+.fila-medida.abierta { border-color: var(--s-acento); box-shadow: 0 0 0 3px var(--s-acento-sutil); }
+.fila-medida-cab { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto 14px; gap: 2px 10px; align-items: center; width: 100%;
+  padding: 7px 10px 7px 0; font: inherit; text-align: left; cursor: pointer; background: none; color: var(--s-texto); border: 0; }
+.fila-medida-cab:hover { background: var(--s-fondo-2); }
+.fila-medida-cab .marca-papel { grid-row: 1 / span 2; align-self: stretch; background: var(--s-acento); border-radius: 0 3px 3px 0; }
+.fila-medida-cab .papel { grid-column: 2; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--s-texto-tenue); }
+.fila-medida-cab .nombre { grid-column: 2; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.fila-medida-cab .valor { grid-column: 3; grid-row: 1 / span 2; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--s-texto); }
+.fila-medida-cab .flecha { grid-column: 4; grid-row: 1 / span 2; font-size: 11px; color: var(--s-texto-suave); }
+.fila-medida-cuerpo { display: grid; gap: 10px; padding: 4px 10px 10px 14px; border-top: 1px solid var(--s-borde); }
+
+.previa-medida { display: grid; gap: 8px; }
+.previa-operacion { margin: 6px 0 0; font-size: 12.5px; }
+.previa-operacion b { color: var(--s-acento-osc); }
+/* Las partes (numerador, denominador, sumandos…) como una pequeña tabla: rótulo, expresión y valor. */
+.tabla-partes { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tabla-partes td { padding: 4px 0; border-bottom: 1px solid var(--s-borde); vertical-align: top; }
+.tabla-partes td:first-child { width: 34%; color: var(--s-texto-suave); }
+.tabla-partes td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-partes code { font-size: 11px; overflow-wrap: anywhere; }
+.tabla-partes.fraccion tr:first-child td { border-bottom: 2px solid var(--s-texto-suave); }
+.previa-detalle summary { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--s-texto-suave); cursor: pointer; }
+.previa-detalle dl { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 4px 8px; margin: 6px 0 0; font-size: 11.5px; }
+.previa-detalle dt { color: var(--s-texto-suave); }
+.previa-detalle dd { margin: 0; overflow-wrap: anywhere; }
+.previa-detalle code { font-size: 11px; }
+.previa-nota { margin: 0; font-size: 11.5px; color: var(--s-texto-suave); }
+.fila-medida-acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fila-medida-acciones select { flex: 1 1 140px; min-width: 0; font-size: 12px; }
+.anadir-medida { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }

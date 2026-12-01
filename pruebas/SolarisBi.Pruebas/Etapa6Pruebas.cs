@@ -101,6 +101,9 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
     [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"filtros":"abajo"},"visuales":[]}]}""")]
     [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"fondo":"url(x)"},"visuales":[]}]}""")]
     [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":"a4","visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","formato":{"colocacion":"suelta"},"visuales":[]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","visuales":[{"id":"v1","tipo":"tabla","grupo":{"x":1}}]}]}""")]
+    [InlineData("""{"paginas":[{"id":"p1","nombre":"A","visuales":[{"id":"v1","tipo":"tabla","grupo":""}]}]}""")]
     public async Task Un_informe_mal_formado_o_con_propiedades_ajenas_se_rechaza(string json)
     {
         var c = await Admin();
@@ -123,7 +126,7 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
         Assert.Equal("arriba", formato.GetProperty("filtros").GetString());
         Assert.Equal(1400, formato.GetProperty("ancho").GetInt32());
 
-        const string anchoCompleto = """{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"ajustar"},"visuales":[]}]}""";
+        const string anchoCompleto = """{"paginas":[{"id":"p1","nombre":"A","formato":{"tamano":"ajustar","colocacion":"libre"},"visuales":[{"id":"v1","tipo":"tabla","grupo":"g1"},{"id":"v2","tipo":"texto","grupo":"g1"}]}]}""";
         var otro = new StringContent($"{{\"definicion\":{anchoCompleto},\"version\":1}}", System.Text.Encoding.UTF8, "application/json");
         Assert.Equal(HttpStatusCode.OK, (await c.PutAsync($"/api/modelos/{id}/informe", otro)).StatusCode);
     }

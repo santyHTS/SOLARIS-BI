@@ -21,7 +21,8 @@ type Props = {
   ruta: PasoExploracion[]; alExplorar: (r: PasoExploracion[]) => void;
   /** Campo elegido en el selector (posición). */
   eleccion: number; alElegirCampo: (i: number) => void;
-  puedeEditar: boolean; editando: boolean; alElegirVisual: () => void; alQuitar: () => void;
+  /** `sumar`: con Ctrl o Mayús, se añade a la selección (o se quita) en vez de sustituirla. */
+  puedeEditar: boolean; editando: boolean; alElegirVisual: (sumar: boolean) => void; alQuitar: () => void;
   /** Solo para los filtros, que se ordenan en su panel. */
   alSubir?: (d: number) => void;
   /** Se soltó un campo o una medida encima del visual. */
@@ -100,7 +101,11 @@ export function MarcoVisual(p: Props) {
   return (
     <article className={`visual visual-${v.tipo} ${claseTono(v)} ${p.editando ? "editando" : ""} ${conTitulo ? "" : "sin-titulo"}`} aria-label={titulo}
       // Un clic en cualquier parte lo selecciona; las marcas, además, filtran como siempre.
-      onClick={() => { if (p.puedeEditar && !p.editando) p.alElegirVisual(); }}
+      onClick={e => {
+        if (!p.puedeEditar) return;
+        const sumar = e.ctrlKey || e.metaKey || e.shiftKey;
+        if (sumar || !p.editando) p.alElegirVisual(sumar);
+      }}
       onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes("application/x-solaris-elemento")) { e.preventDefault(); e.stopPropagation(); } }}
       onDrop={e => {
         const x = p.puedeEditar ? leerArrastre(e.dataTransfer) : null;

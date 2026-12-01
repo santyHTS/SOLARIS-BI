@@ -39,35 +39,37 @@ export function VistaPreviaMedida({ modeloId, version, def, medida, filtros }: P
 
   const division = analisis.partes[0]?.rotulo === "Numerador";
 
+  // De arriba abajo: el resultado, qué operación es, sus partes con su valor y, plegado, el detalle técnico.
   return (
     <div className="previa-medida">
-      <dl>
-        <dt>Nombre</dt><dd>{medida.nombre}</dd>
-        <dt>Operación</dt><dd>{analisis.operacion}</dd>
-      </dl>
-      {analisis.partes.length > 0 && (
-        <ol className={`partes-medida ${division ? "fraccion" : ""}`}>
-          {analisis.partes.map((p, i) => (
-            <li key={i}>
-              <span className="parte-rotulo">{p.rotulo}</span>
-              <code>{p.texto}</code>
-              {p.calculable && <strong>{cifra(valorDe(`__parte${i}`), formatoDeParte(p.texto))}</strong>}
-              {p.definicion && <small className="suave">{p.texto} = <code>{p.definicion}</code></small>}
-            </li>
-          ))}
-        </ol>
-      )}
-      <dl>
-        <dt>Estructura</dt><dd><code>{analisis.estructura}</code></dd>
-        <dt>Campos</dt><dd>{analisis.columnas.length ? analisis.columnas.join(", ") : "ninguno"}</dd>
-        <dt>Fórmula completa</dt><dd><code>{medida.expresion}</code></dd>
-      </dl>
       <p className="resultado-medida">
         <span>Resultado</span>
         <strong>{valores.error ? "—" : cifra(valorDe("__resultado"), medida.formato)}</strong>
       </p>
-      {valores.error && <p className="suave panel-nota" role="alert">{valores.error}</p>}
-      <p className="suave panel-nota">{filtros.length ? "Con los filtros que tiene ahora el gráfico." : "Sin filtros."}</p>
+      {valores.error && <p className="previa-nota" role="alert">{valores.error}</p>}
+      <p className="previa-operacion">Operación: <b>{analisis.operacion}</b></p>
+      {analisis.partes.length > 0 && (
+        <table className={`tabla-partes ${division ? "fraccion" : ""}`}>
+          <tbody>
+            {analisis.partes.map((p, i) => (
+              <tr key={i} title={p.definicion ? `${p.texto} = ${p.definicion}` : undefined}>
+                <td>{p.rotulo}</td>
+                <td><code>{p.texto}</code></td>
+                <td>{p.calculable ? cifra(valorDe(`__parte${i}`), formatoDeParte(p.texto)) : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <details className="previa-detalle">
+        <summary>Fórmula y campos</summary>
+        <dl>
+          <dt>Fórmula</dt><dd><code>{medida.expresion}</code></dd>
+          <dt>Estructura</dt><dd><code>{analisis.estructura}</code></dd>
+          <dt>Campos</dt><dd>{analisis.columnas.length ? analisis.columnas.join(", ") : "ninguno"}</dd>
+        </dl>
+      </details>
+      <p className="previa-nota">{filtros.length ? "Calculado con los filtros que tiene ahora el gráfico." : "Calculado sin filtros."}</p>
     </div>
   );
 }

@@ -32,9 +32,22 @@ export function colocar(visuales: Visual[], nuevo: Visual): Visual[] {
   return [...visuales, { ...nuevo, caja }];
 }
 
-/** Cambia la caja de un visual y recoloca a los que estorben. */
-export const cambiarCaja = (visuales: Visual[], id: string, caja: Caja) =>
-  ponerCajas(visuales, compactar({ ...cajasDe(visuales), [id]: caja }, id));
+/** Cambia la caja de un visual y recoloca a los que estorben (en colocación libre, nadie se mueve). */
+export const cambiarCaja = (visuales: Visual[], id: string, caja: Caja, libre = false) =>
+  ponerCajas(visuales, libre ? { ...cajasDe(visuales), [id]: caja } : compactar({ ...cajasDe(visuales), [id]: caja }, id));
+
+/** Grupos: un id nuevo para los seleccionados, o quitarlo. */
+export const agrupar = (visuales: Visual[], ids: string[]): Visual[] => {
+  const grupo = nuevoId("g");
+  return visuales.map(v => (ids.includes(v.id) ? { ...v, grupo } : v));
+};
+export const desagrupar = (visuales: Visual[], ids: string[]): Visual[] =>
+  visuales.map(v => (ids.includes(v.id) ? (({ grupo: _, ...resto }) => resto)(v) : v));
+/** Los compañeros de grupo de un visual (él incluido). */
+export const grupoDe = (visuales: Visual[], id: string): string[] => {
+  const g = visuales.find(v => v.id === id)?.grupo;
+  return g ? visuales.filter(v => v.grupo === g).map(v => v.id) : [id];
+};
 
 /** «Organizar»: todos seguidos, en el orden en que se ven y sin cambiar sus tamaños. */
 export function organizar(visuales: Visual[]): Visual[] {
@@ -89,6 +102,7 @@ function leerVisual(x: unknown): Leido | null {
     categorias: textos(v.categorias), serie: texto(v.serie),
     // En la dispersión las posiciones vacías importan (X, Y, tamaño): no se filtran.
     valores: textos(v.valores), lineas: textos(v.lineas), opciones: opciones as Visual["opciones"],
+    ...(texto(v.grupo) ? { grupo: texto(v.grupo).slice(0, 60) } : {}),
   };
 }
 
@@ -96,7 +110,7 @@ function leerVisual(x: unknown): Leido | null {
  * Da sitio a los visuales de una página. Si ninguno tiene caja (informe anterior), se colocan como se veían:
  * las tarjetas arriba y debajo el resto. Si solo faltan algunas, van al primer hueco.
  */
-function distribuir(leidos: Leido[]): Visual[] {
+function distribuir(leidos: Leido[], libre: boolean): Visual[] {
   const completo = ({ anchoAntiguo: _, caja, ...v }: Leido, c: Caja): Visual => ({ ...v, caja: c });
   const delLienzo = leidos.filter(v => v.tipo !== "segmentacion");
   const inicial = (v: Leido) => ({ ...cajaInicial(v.tipo), ...(v.anchoAntiguo === 2 && v.tipo !== "tarjeta" ? { w: 60 } : {}) });
@@ -113,7 +127,8 @@ function distribuir(leidos: Leido[]): Visual[] {
   } else {
     cajas = Object.fromEntries(delLienzo.filter(v => v.caja).map(v => [v.id, v.caja!]));
     for (const v of delLienzo.filter(x => !x.caja)) cajas[v.id] = primerHueco(Object.values(cajas), inicial(v).w, inicial(v).h);
-    cajas = compactar(cajas);
+    // En colocación libre cada visual se queda donde se dejó, aunque se solape.
+    if (!libre) cajas = compactar(cajas);
   }
   return leidos.map(v => completo(v, cajas[v.id] ?? cajaInicial(v.tipo)));
 }
@@ -123,9 +138,10 @@ export function leerInforme(x: unknown): Informe {
   const lista = objeto(x).paginas;
   const paginas = (Array.isArray(lista) ? lista : []).map((p, i) => {
     const o = objeto(p);
+    const formato = leerFormato(o.formato);
     return {
-      id: texto(o.id) || nuevoId("p"), nombre: texto(o.nombre) || `Página ${i + 1}`, formato: leerFormato(o.formato),
-      visuales: distribuir((Array.isArray(o.visuales) ? o.visuales : []).map(leerVisual).filter((v): v is Leido => v !== null)),
+      id: texto(o.id) || nuevoId("p"), nombre: texto(o.nombre) || `Página ${i + 1}`, formato,
+      visuales: distribuir((Array.isArray(o.visuales) ? o.visuales : []).map(leerVisual).filter((v): v is Leido => v !== null), formato.colocacion === "libre"),
     };
   });
   return { paginas: paginas.length ? paginas : [paginaNueva("Página 1")] };

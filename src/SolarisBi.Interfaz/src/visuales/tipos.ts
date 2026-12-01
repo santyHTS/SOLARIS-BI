@@ -85,6 +85,8 @@ export type Visual = {
   /** Solo en combinado: medidas que se dibujan como línea. */
   lineas: string[];
   opciones: Opciones;
+  /** Colocación libre: los visuales con el mismo grupo se seleccionan y se mueven juntos. Sin grupo, se omite. */
+  grupo?: string;
 };
 
 export const opcionesPorDefecto = (): Opciones => ({

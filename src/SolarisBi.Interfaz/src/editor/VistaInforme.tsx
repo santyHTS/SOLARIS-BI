@@ -5,13 +5,16 @@ import { MarcoVisual } from "../visuales/MarcoVisual";
 import { cambianCampos, filtrosPara, filtrosQueAlcanzan, hayFiltros, moverEnZona, olvidar, vistaVacia, type EstadoLienzo, type Vista } from "../visuales/pagina";
 import { tituloDe } from "../visuales/titulo";
 import type { TipoVisual, Visual } from "../visuales/tipos";
+import { alFondo, alFrente, alinear, alternarSeleccion, distribuir, igualar } from "./alinear";
 import { BarraHerramientas } from "./BarraHerramientas";
+import { BarraOrganizar } from "./BarraOrganizar";
 import { descargarCsv } from "./descargas";
 import { Franja } from "./Franja";
-import { altoFila, medidasHoja } from "./hoja";
+import { altoFila, medidasHoja, type FormatoHoja } from "./hoja";
 import { IconoOrigen } from "./Iconos";
 import {
-  cajaAlCambiarTipo, cajasDe, cambiarCaja, colocar, duplicarPagina, enLienzo, organizar, paginaNueva, ponerCajas, siguienteNombre, visualNuevo, type Informe,
+  agrupar, cajaAlCambiarTipo, cajasDe, cambiarCaja, colocar, desagrupar, duplicarPagina, enLienzo, grupoDe, organizar, paginaNueva, ponerCajas,
+  siguienteNombre, visualNuevo, type Informe,
 } from "./informe";
 import { LienzoLibre } from "./LienzoLibre";
 import { ORIGENES, type ClaveOrigen } from "./origenes";
@@ -45,7 +48,9 @@ export function VistaInforme(p: Props) {
   const pagina = p.informe.paginas.find(x => x.id === p.paginaId) ?? p.informe.paginas[0];
   const vista = p.vistas[pagina.id] ?? vistaVacia();
   const estado: EstadoLienzo = { visuales: pagina.visuales, ...vista };
-  const [editando, setEditando] = useState<string | null>(null);
+  // Lo seleccionado en el lienzo (uno, un grupo o varios con Ctrl). La configuración se ve cuando hay uno solo.
+  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const editando = seleccion.length === 1 ? seleccion[0] : null;
   const [formula, setFormula] = useState<TrabajoFormula | null>(null);
   // Configuración y Datos van a la izquierda y empiezan plegados, para que el lienzo tenga todo el ancho.
   const [sinConfig, plegarConfig, abrirConfig] = usePlegado("configuracion-izq", 1100, true);
@@ -59,16 +64,44 @@ export function VistaInforme(p: Props) {
   const sinTablas = p.def.tablas.length === 0;
   const hoja = medidasHoja(pagina.formato);
   const filtrosArriba = pagina.formato.filtros === "arriba";
+  const libre = pagina.formato.colocacion === "libre";
+  /** En colocación automática los demás se apartan y suben; en libre, nadie se mueve. */
+  const asentar = (cajas: Cajas, id?: string) => (libre ? cajas : compactar(cajas, id));
 
   const cambiarVisuales = (f: (l: Visual[]) => Visual[]) =>
     p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === pagina.id ? { ...x, visuales: f(x.visuales) } : x)) }));
+  const cambiarFormato = (f: Partial<FormatoHoja>) =>
+    p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === pagina.id ? { ...x, formato: { ...x.formato, ...f } } : x)) }));
   const ver = (f: (v: Vista) => Vista) => p.cambiarVista(pagina.id, f);
+  const grupo = (id: string) => grupoDe(pagina.visuales, id);
 
-  /** Al seleccionar un gráfico, el panel de la izquierda se abre y pasa a mostrar el suyo. */
+  /** Selecciona un visual (o nada). Con uno solo, el panel de configuración se abre y muestra el suyo. */
   function elegir(id: string | null) {
     if (id !== editando) setFormula(null);
-    setEditando(id);
+    setSeleccion(id ? [id] : []);
     if (id) abrirConfig();
+  }
+  /**
+   * Pulsar un visual del lienzo: él y su grupo; con Ctrl o Mayús se suma o se quita. Pulsar de nuevo dentro de un grupo
+   * ya seleccionado elige solo ese visual, para poder configurarlo.
+   */
+  function elegirVisual(id: string, sumar: boolean) {
+    const suyos = grupo(id);
+    const dentroDeGrupo = !sumar && suyos.length > 1 && suyos.every(x => seleccion.includes(x)) && seleccion.length === suyos.length;
+    const nueva = dentroDeGrupo ? [id] : alternarSeleccion(seleccion, id, sumar, grupo);
+    setFormula(null);
+    setSeleccion(nueva);
+    if (nueva.length === 1) abrirConfig();
+  }
+  /** Las herramientas de organizar trabajan en colocación libre: si la página estaba en automática, pasa a libre. */
+  function organizarSeleccion(f: (cajas: Cajas) => Cajas) {
+    if (!libre) cambiarFormato({ colocacion: "libre" });
+    cambiarVisuales(l => ponerCajas(l, f(cajasDe(l))));
+  }
+  function quitarVarios(ids: string[]) {
+    cambiarVisuales(l => { const resto = l.filter(x => !ids.includes(x.id)); return ponerCajas(resto, asentar(cajasDe(resto))); });
+    for (const id of ids) ver(x => olvidar(x, id));
+    elegir(null);
   }
   function trabajarFormula(t: TrabajoFormula | null) {
     setFormula(t);
@@ -86,7 +119,7 @@ export function VistaInforme(p: Props) {
       if (antes.tipo === v.tipo || !enLienzo(v)) return resto;
       // De filtro a gráfico no tenía sitio: se le busca uno.
       if (!enLienzo(antes)) return colocar(resto.filter(x => x.id !== v.id), { ...v, caja: cajaInicial(v.tipo) });
-      return cambiarCaja(resto, v.id, cajaAlCambiarTipo(antes, v.tipo));
+      return cambiarCaja(resto, v.id, cajaAlCambiarTipo(antes, v.tipo), libre);
     });
   }
   function anadir(v: Visual) {
@@ -99,12 +132,12 @@ export function VistaInforme(p: Props) {
   };
   const elegirElemento = (e: Elemento) => (seleccionado ? actualizar(alternarElemento(seleccionado, e)) : anadir(nuevoCon(tipoPara(e), e)));
   function quitar(id: string) {
-    cambiarVisuales(l => ponerCajas(l.filter(x => x.id !== id), compactar(cajasDe(l.filter(x => x.id !== id)))));
+    cambiarVisuales(l => ponerCajas(l.filter(x => x.id !== id), asentar(cajasDe(l.filter(x => x.id !== id)))));
     ver(x => olvidar(x, id));
-    if (editando === id) elegir(null);
+    if (seleccion.includes(id)) setSeleccion(s => s.filter(x => x !== id));
   }
-  const colocarCajas = (id: string, cajas: Cajas) => cambiarVisuales(l => ponerCajas(l, compactar({ ...cajasDe(l), ...cajas }, id)));
-  const ponerCaja = (v: Visual, c: Caja) => cambiarVisuales(l => cambiarCaja(l, v.id, ajustar(c, v.tipo)));
+  const colocarCajas = (id: string, cajas: Cajas) => cambiarVisuales(l => ponerCajas(l, asentar({ ...cajasDe(l), ...cajas }, id)));
+  const ponerCaja = (v: Visual, c: Caja) => cambiarVisuales(l => cambiarCaja(l, v.id, ajustar(c, v.tipo), libre));
 
   const efectivo = (v: Visual) => visualEfectivo(v, vista.elecciones[v.id] ?? 0);
 
@@ -120,7 +153,7 @@ export function VistaInforme(p: Props) {
       ruta={vista.rutas[v.id] ?? []} alExplorar={r => ver(x => ({ ...x, rutas: { ...x.rutas, [v.id]: r } }))}
       eleccion={vista.elecciones[v.id] ?? 0}
       alElegirCampo={i => ver(x => ({ ...x, elecciones: { ...x.elecciones, [v.id]: i }, rutas: { ...x.rutas, [v.id]: [] }, seleccion: x.seleccion?.visualId === v.id ? null : x.seleccion }))}
-      puedeEditar={p.puedeEditar} editando={seleccionado?.id === v.id} alElegirVisual={() => elegir(v.id)}
+      puedeEditar={p.puedeEditar} editando={seleccionado?.id === v.id} alElegirVisual={sumar => elegirVisual(v.id, sumar)}
       alQuitar={() => quitar(v.id)} alSubir={d => cambiarVisuales(l => moverEnZona(l, v.id, d))} alSoltar={n => { actualizar(n); elegir(n.id); }} />
   );
 
@@ -204,7 +237,8 @@ export function VistaInforme(p: Props) {
               <button type="button" className="btn compacto" aria-label="Quitar la selección" onClick={() => ver(x => ({ ...x, seleccion: null }))}>✕</button>
             </span>
           )}
-          <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}
+          <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionados={seleccion} libre={libre} alColocar={colocarCajas}
+            alElegir={elegirVisual} alSeleccionar={ids => { setFormula(null); setSeleccion(ids); if (ids.length === 1) abrirConfig(); }} grupoDe={grupo}
             altoFila={ancho => altoFila(pagina.formato, ancho, FILA)}>
             {marco}
           </LienzoLibre>
@@ -232,10 +266,28 @@ export function VistaInforme(p: Props) {
   // Vista publicada: las páginas arriba, como pestañas, y debajo el informe.
   if (p.publicado) return <div className="informe-publicado">{paginas}{cuerpo}</div>;
 
-  // Editor: el informe ocupa todo el ancho; Configuración flota a la izquierda y Datos a la derecha, por encima del lienzo.
-  // Plegados, cada uno es una pestaña pequeña en su borde.
+  // Teclado del lienzo: Esc deselecciona; Supr quita lo seleccionado (salvo si se está escribiendo en un campo).
+  function teclas(e: React.KeyboardEvent) {
+    const escribiendo = (e.target as Element).closest("input, textarea, select, [contenteditable]");
+    if (e.key === "Escape" && seleccion.length && !formula) elegir(null);
+    else if (e.key === "Delete" && seleccion.length && !escribiendo && !formula) quitarVarios(seleccion);
+  }
+  const ids = seleccion.filter(id => delLienzo.some(v => v.id === id));
+  const organizarBarra = (
+    <BarraOrganizar cuantos={ids.length} libre={libre} cambiarColocacion={c => cambiarFormato({ colocacion: c })}
+      alinear={modo => organizarSeleccion(c => alinear(c, ids, modo))} distribuir={eje => organizarSeleccion(c => distribuir(c, ids, eje))}
+      igualar={que => organizarSeleccion(c => igualar(c, ids, que, ids[0]))}
+      agrupado={ids.length > 1 && ids.every(id => grupo(id).length > 1 && grupo(id).every(x => ids.includes(x)))}
+      agrupar={() => { if (!libre) cambiarFormato({ colocacion: "libre" }); cambiarVisuales(l => agrupar(l, ids)); }}
+      desagrupar={() => cambiarVisuales(l => desagrupar(l, ids))}
+      alFrente={() => cambiarVisuales(l => alFrente(l, ids))} alFondo={() => cambiarVisuales(l => alFondo(l, ids))}
+      quitar={() => quitarVarios(ids)} />
+  );
+
+  // Editor: Configuración fija a la izquierda y Datos fija a la derecha; el informe en medio, sin que nada lo tape.
+  // Plegados, cada uno es una pestaña estrecha en su lado.
   return (
-    <div className="informe informe-flotantes" onKeyDown={e => { if (e.key === "Escape" && editando && !formula) elegir(null); }}>
+    <div className="informe informe-flotantes" onKeyDown={teclas}>
       {p.puedeEditar && <div className={`flotante flotante-izq${sinConfig ? " plegado" : ""}`}>{sinConfig
         ? <Franja titulo="Configuración" lado="izquierda" abrir={plegarConfig} />
         : <PanelConfiguracion modeloId={p.modeloId} version={version} def={p.def} elementos={elementos} informe={p.informe}
@@ -251,7 +303,7 @@ export function VistaInforme(p: Props) {
       <div className="informe-centro">
         {p.puedeEditar && (
           <BarraHerramientas anadir={t => anadir(visualNuevo(t))} nuevaMedida={() => trabajarFormula({ modo: "crear" })}
-            organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0} />
+            organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0}>{organizarBarra}</BarraHerramientas>
         )}
         {paginas}
         {cuerpo}

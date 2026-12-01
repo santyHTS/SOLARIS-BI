@@ -23,7 +23,22 @@ Rama `diseno/layout-software-y-hojas`. Hecho por Claude el 01/12/2026; lo que fa
 | «Acceso» ocupaba una fila propia bajo la cinta | Está dentro de la cinta, junto a «Historial» |
 | Cinta, herramientas y páginas con mucho relleno | Más compactas: el lienzo empieza unos 80 px más arriba |
 
-Con una pantalla de 1880 px, el lienzo pasa de unos 1100 px a 1400 px de ancho. Por debajo de 1100 px de ventana, los paneles dejan de flotar y se apilan.
+Con una pantalla de 1880 px y los paneles plegados, el lienzo pasa de unos 1100 px a 1400 px de ancho.
+
+## Tercera vuelta (01/12/2026): colocación libre como Looker y paneles fijos
+
+| Antes | Ahora |
+|---|---|
+| Paneles flotando encima del lienzo (tapaban lo que se editaba) | **Fijos a cada lado**: Configuración a la izquierda y Datos a la derecha, en su propia columna; el informe queda en medio y nunca se tapa. Siguen plegándose a una pestaña estrecha |
+| Al mover un gráfico, los demás se apartaban siempre | Cada página elige su **colocación** en la barra de herramientas: **Automática** (se acomodan solos, como antes) o **Libre** (cada gráfico se queda donde lo sueltes y pueden solaparse) |
+| Solo se seleccionaba un gráfico | **Selección múltiple**: Ctrl o Mayús + clic, o arrastrar un recuadro sobre el lienzo vacío. En libre, lo seleccionado se mueve junto (ratón o flechas) |
+| — | **Organizar** (barra de herramientas, con algo seleccionado): alinear a izquierda, centro, derecha, arriba, medio y abajo; repartir en horizontal o vertical (3 o más); igualar ancho o alto al primero; **agrupar/desagrupar**; traer al frente / enviar al fondo; quitar (también con Supr). Usarlas pasa la página a libre |
+| — | **Grupos**: un clic selecciona el grupo entero y lo mueve junto; un segundo clic dentro del grupo elige solo ese gráfico para configurarlo |
+| La sección de medidas era una ficha larga con todo abierto | **Una fila por medida** con su papel, su nombre y **su valor** a la vista. Al desplegarla: resultado, operación en una frase, las partes (numerador, denominador…) como una tabla con su valor y, plegados, la fórmula, la estructura y los campos. Acciones juntas: Editar fórmula · Cambiar por… · Quitar |
+
+Contrato: `formato.colocacion` = `"auto" | "libre"` (por defecto `auto`) y `grupo` (texto de hasta 60) en cada visual. En una página libre, los solapes se conservan al volver a abrirla; el orden de `visuales` es el orden en que se pintan (el último, encima).
+
+Ficheros nuevos: `editor/alinear.ts` (sin interfaz) y su prueba, `editor/BarraOrganizar.tsx`, `estilos/organizar.css`. Cambiados: `LienzoLibre.tsx`, `VistaInforme.tsx`, `informe.ts`, `hoja.ts`, `MedidasDelVisual.tsx`, `VistaPreviaMedida.tsx`, `MarcoVisual.tsx`, `BarraHerramientas.tsx`, `Iconos.tsx` y `ServicioInformes.cs`. Pruebas: 162 de interfaz y 312 de .NET, todas correctas.
 
 ## Dónde está
 
@@ -53,5 +68,6 @@ Un informe guardado antes no tiene `formato`: se lee como «ancho completo» (`a
 
 ## Límites conocidos
 
-- La hoja se escala al ancho disponible, pero el alto de las filas de la rejilla sigue en 8 px: en una hoja estrecha los visuales se ven más altos en proporción. Si el contenido pasa del alto de la hoja, la hoja crece (no se corta).
+- Si el contenido pasa del alto de una hoja fija, la hoja crece (no se corta); falta marcar dónde acaba al imprimir.
+- En colocación libre los gráficos se colocan sobre la rejilla de 60 columnas (unos 20–25 px en pantalla): no hay posición al píxel.
 - Los colores de la paleta son los del tema SOLARIS; el editor de temas (duplicar, personalizar, restaurar) es la parte siguiente.

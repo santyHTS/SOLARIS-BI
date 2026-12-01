@@ -7,7 +7,13 @@ export type Orientacion = "horizontal" | "vertical";
 /** «izquierda»: tarjeta vertical a la izquierda del lienzo; «arriba»: franja horizontal encima. */
 export type PosicionFiltros = "izquierda" | "arriba";
 
-export type FormatoHoja = { tamano: TamanoHoja; orientacion: Orientacion; filtros: PosicionFiltros; ancho: number; alto: number };
+/**
+ * «auto»: los visuales se acomodan solos (suben y se apartan al mover otro), como hasta ahora.
+ * «libre»: cada uno se queda donde se suelta, pueden solaparse, y se alinean, agrupan y ordenan, como en Looker Studio.
+ */
+export type Colocacion = "auto" | "libre";
+
+export type FormatoHoja = { tamano: TamanoHoja; orientacion: Orientacion; filtros: PosicionFiltros; colocacion: Colocacion; ancho: number; alto: number };
 
 export const NOMBRE_AJUSTAR = "Ancho completo (como SOLARIS)";
 export const TAMANOS_HOJA: Record<Exclude<TamanoHoja, "personalizado" | "ajustar">, { nombre: string; ancho: number; alto: number }> = {
@@ -22,7 +28,7 @@ export const NOMBRE_PERSONALIZADO = "Personalizado";
 export const LADO_MINIMO = 320;
 export const LADO_MAXIMO = 4000;
 
-export const formatoPorDefecto = (): FormatoHoja => ({ tamano: "ajustar", orientacion: "horizontal", filtros: "izquierda", ancho: 1280, alto: 720 });
+export const formatoPorDefecto = (): FormatoHoja => ({ tamano: "ajustar", orientacion: "horizontal", filtros: "izquierda", colocacion: "auto", ancho: 1280, alto: 720 });
 
 const limitar = (v: number) => Math.min(LADO_MAXIMO, Math.max(LADO_MINIMO, Math.round(v)));
 
@@ -46,6 +52,7 @@ export function leerFormato(x: unknown): FormatoHoja {
     tamano: de(o.tamano, ["ajustar", "16:9", "4:3", "a4", "carta", "personalizado"] as const, base.tamano),
     orientacion: de(o.orientacion, ["horizontal", "vertical"] as const, base.orientacion),
     filtros: de(o.filtros, ["izquierda", "arriba"] as const, base.filtros),
+    colocacion: de(o.colocacion, ["auto", "libre"] as const, base.colocacion),
     ancho: numero(o.ancho, base.ancho),
     alto: numero(o.alto, base.alto),
   };
