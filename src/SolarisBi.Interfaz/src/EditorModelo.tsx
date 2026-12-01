@@ -1,14 +1,14 @@
-import { SeguridadModelo } from "./SeguridadModelo";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AccesoModelo } from "./vistas/AccesoModelo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  api, type Catalogo, type DefinicionModelo, type EstadoActualizacion, type Medida, type ModeloCompleto, type RegistroActualizacion,
+  api, type Catalogo, type DefinicionModelo, type EstadoActualizacion, type Medida, type ModeloCompleto, type RegistroActualizacion, type RenombreModelo, type RolEspacio,
 } from "./api";
 import { fechaHora } from "./Modelos";
-import { EditorTablas } from "./EditorTablas";
 import { EditorRelaciones } from "./EditorRelaciones";
-import { EditorMedidas } from "./EditorMedidas";
-import { ConsultaPrueba } from "./ConsultaPrueba";
-import { BarraEditor, VISTAS, type VistaEditor } from "./editor/BarraEditor";
+import { VistaMedidas } from "./vistas/VistaMedidas";
+import { VistaTablas } from "./vistas/VistaTablas";
+import { cambiarCampos, catalogoConNombres, errorNombreTabla, estadoConNombres, renombrarColumna, renombrarTabla } from "./relaciones/renombrar";
+import { BarraEditor, CarrilVistas, VISTAS, type ModoInforme, type VistaEditor } from "./editor/BarraEditor";
 import { leerInforme, type Informe } from "./editor/informe";
 import { ObtenerDatos } from "./editor/ObtenerDatos";
 import { tablasNuevas, type ClaveOrigen, type ElementoCarga } from "./editor/origenes";
@@ -20,13 +20,17 @@ const enMarcha = (e?: string) => e === "en cola" || e === "en curso";
 
 export type Contexto = { titulo: string; migas: string[]; sinGuardar?: boolean } | null;
 type Props = {
-  id: number; puedeEditar: boolean; propietario: boolean; esAdmin: boolean; espacioId: number; alCerrar: () => void; alContexto: (c: Contexto) => void;
+  /** Lo que permite el espacio; solo se usa si no se puede leer el acceso a este informe. */
+  id: number; puedeEditar: boolean; alCerrar: () => void; alContexto: (c: Contexto) => void;
   /** Pestaña con la que se abre; por defecto el informe. */
   vistaInicial?: VistaEditor;
 };
 
-export function EditorModelo({ id, puedeEditar, propietario, esAdmin, espacioId, alCerrar, alContexto, vistaInicial = "informe" }: Props) {
-  const [seguridad, setSeguridad] = useState(false);
+export function EditorModelo({ id, puedeEditar, alCerrar, alContexto, vistaInicial = "informe" }: Props) {
+  const [verAcceso, setVerAcceso] = useState(false);
+  // El acceso a este informe: Propietario (del espacio) y Editor lo cambian; Lector solo lo ve publicado.
+  const [rol, setRol] = useState<RolEspacio | null>(null);
+  const [modo, setModo] = useState<ModoInforme>("editor");
   const [modelo, setModelo] = useState<ModeloCompleto | null>(null);
   const [def, setDef] = useState<DefinicionModelo | null>(null);
   const [nombre, setNombre] = useState("");
@@ -47,13 +51,25 @@ export function EditorModelo({ id, puedeEditar, propietario, esAdmin, espacioId,
   const [historial, setHistorial] = useState<RegistroActualizacion[] | null>(null);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  // Cambios de nombre sin guardar (al guardar se aplican a los datos en memoria) y lo que se puede deshacer antes de guardar.
+  const [renombres, setRenombres] = useState<RenombreModelo[]>([]);
+  const [historia, setHistoria] = useState<{ def: DefinicionModelo; informe: Informe | null; renombres: RenombreModelo[] }[]>([]);
   const temporizador = useRef<number | undefined>(undefined);
+  const presentacion = useRef<HTMLDivElement>(null);
   const hayCambios = sucio || informeSucio;
+  const catalogoVisto = useMemo(() => catalogoConNombres(catalogo, renombres), [catalogo, renombres]);
+  const estadoVisto = useMemo(() => estadoConNombres(estado, renombres), [estado, renombres]);
+  const editable = rol === "Propietario" || rol === "Editor";
+  const publicado = !editable || modo === "publicado";
 
   useEffect(() => {
-    if (nombre) alContexto({ titulo: nombre, migas: [nombre, VISTAS.find(v => v[0] === vista)![1]], sinGuardar: hayCambios });
+    api.miAcceso(id).then(r => setRol(r.rol)).catch(() => setRol(puedeEditar ? "Editor" : "Lector"));
+  }, [id, puedeEditar]);
+
+  useEffect(() => {
+    if (nombre) alContexto({ titulo: nombre, migas: [nombre, publicado ? "Publicado" : VISTAS.find(v => v[0] === vista)![1]], sinGuardar: hayCambios });
     return () => alContexto(null);
-  }, [nombre, vista, hayCambios, alContexto]);
+  }, [nombre, vista, publicado, hayCambios, alContexto]);
 
   // El navegador avisa antes de cerrar o recargar si hay algo sin guardar.
   useEffect(() => {
@@ -93,15 +109,43 @@ export function EditorModelo({ id, puedeEditar, propietario, esAdmin, espacioId,
     return () => window.clearTimeout(temporizador.current);
   }, [estado, id, historial, recargarEstado, recargarCatalogo]);
 
-  const cambiar = (d: DefinicionModelo) => { setDef(d); setSucio(true); setAviso(""); };
+  const recordar = () => { if (def) setHistoria(h => [...h.slice(-49), { def, informe, renombres }]); };
+  const cambiar = (d: DefinicionModelo) => { recordar(); setDef(d); setSucio(true); setAviso(""); };
   const cambiarInforme = (f: (i: Informe) => Informe) => { setInforme(i => (i ? f(i) : i)); setInformeSucio(true); setAviso(""); };
   const cambiarVista = (pagina: string, f: (v: Vista) => Vista) => setVistas(v => ({ ...v, [pagina]: f(v[pagina] ?? vistaVacia()) }));
 
+  /** Deshace el último cambio del modelo (y del informe, si el cambio era un nombre) mientras no se haya guardado. */
+  function deshacer() {
+    const ultimo = historia[historia.length - 1];
+    if (!ultimo) return;
+    setHistoria(h => h.slice(0, -1));
+    setDef(ultimo.def); setInforme(ultimo.informe); setRenombres(ultimo.renombres); setSucio(true); setAviso("Cambio deshecho.");
+  }
+
+  /**
+   * Cambia el nombre de una tabla o columna en el modelo: relaciones, medidas, jerarquías, unificaciones y campos del informe.
+   * La fuente de datos no se toca. Devuelve el motivo si el nombre no vale.
+   */
+  function renombrar(r: RenombreModelo): string | null {
+    if (!def) return "El modelo no está cargado.";
+    const a = r.a.trim();
+    if (a === r.de) return null;
+    if (r.tipo === "tabla") { const e = errorNombreTabla(def, a, r.de); if (e) return e; }
+    const res = r.tipo === "tabla" ? renombrarTabla(def, r.de, a) : renombrarColumna(def, r.tabla, r.de, a);
+    const cambio = r.tipo === "tabla" ? { tabla: [r.de, a] as [string, string] } : { columna: { tabla: r.tabla, de: r.de, a } };
+    recordar();
+    setDef(res.def); setSucio(true);
+    if (informe) { const nuevo = cambiarCampos(informe, cambio); if (JSON.stringify(nuevo) !== JSON.stringify(informe)) { setInforme(nuevo); setInformeSucio(true); } }
+    setRenombres(rs => [...rs, { ...r, a }]);
+    setAviso(`${r.tipo === "tabla" ? "Tabla" : "Columna"} «${r.de}» renombrada a «${a}»; sus referencias se actualizaron.${res.avisos.length ? " " + res.avisos.join(" ") : ""}`);
+    return null;
+  }
+
   /** Guarda la definición del modelo indicada. Lanza si el servidor la rechaza. */
   async function guardarDefinicion(definicion: DefinicionModelo) {
-    const m = await api.guardarModelo(id, { nombre, definicion, intervaloMinutos: intervalo, version: modelo!.version });
-    setModelo(m); setDef(m.definicion); setSucio(false);
-    recargarCatalogo();
+    const m = await api.guardarModelo(id, { nombre, definicion, intervaloMinutos: intervalo, version: modelo!.version, renombres });
+    setModelo(m); setDef(m.definicion); setSucio(false); setRenombres([]); setHistoria([]);
+    recargarCatalogo(); recargarEstado();
   }
 
   async function guardar() {
@@ -165,50 +209,70 @@ export function EditorModelo({ id, puedeEditar, propietario, esAdmin, espacioId,
     alContexto(null); alCerrar();
   }
 
-  if (!modelo || !def || !informe) return <div className="cuerpo"><p className="suave">{error || "Cargando el modelo…"}</p></div>;
+  if (!modelo || !def || !informe || !rol) return <div className="cuerpo"><p className="suave">{error || "Cargando el modelo…"}</p></div>;
   const ocupado = enMarcha(estado?.actualizacion?.estado);
+  const vistaInforme = (
+    <VistaInforme modeloId={id} versionModelo={modelo.version} def={def} catalogo={catalogoVisto} cargado={!!estado?.cargado} sucio={sucio} ocupado={ocupado}
+      informe={informe} cambiarInforme={cambiarInforme} paginaId={paginaId} elegirPagina={setPaginaId}
+      vistas={vistas} cambiarVista={cambiarVista} puedeEditar={!publicado} publicado={publicado}
+      alObtenerDatos={origen => setAsistente({ origen })} alActualizar={actualizar} aplicarMedida={aplicarMedida} />
+  );
 
   return (
-    <div className="cuerpo editor">
+    <div className={`cuerpo editor${publicado ? " editor-publicado" : ""}`}>
       <BarraEditor nombre={nombre} cambiarNombre={n => { setNombre(n); setSucio(true); }}
         intervalo={intervalo} cambiarIntervalo={n => { setIntervalo(n); setSucio(true); }}
-        puedeEditar={puedeEditar} sucio={hayCambios} ocupado={ocupado} estado={estado} historialAbierto={!!historial}
-        alVolver={volver} alObtenerDatos={() => setAsistente({})} alActualizar={actualizar} alGuardar={guardar} alHistorial={verHistorial}
-        vista={vista} cambiarVista={setVista} />
+        puedeEditar={editable} sucio={hayCambios} ocupado={ocupado} estado={estado} historialAbierto={!!historial}
+        modo={publicado ? "publicado" : "editor"} cambiarModo={editable ? setModo : undefined}
+        alPresentar={() => { presentacion.current?.requestFullscreen().catch(() => setError("El navegador no deja poner el informe a pantalla completa.")); }}
+        alVolver={volver} alObtenerDatos={() => setAsistente({})} alActualizar={actualizar} alGuardar={guardar} alHistorial={verHistorial} />
 
       {error && <div className="aviso error" role="alert">{error.split("\n").map((l, i) => <div key={i}>{l}</div>)}</div>}
       {aviso && <div className="aviso ok" role="status">{aviso}</div>}
-      {estado?.tablas && estado.tablas.some(t => t.avisos.length > 0 || t.truncada) &&
-        <div className="aviso atencion">{estado.tablas.filter(t => t.avisos.length).map(t => <div key={t.nombre}><b>{t.nombre}:</b> {t.avisos.join(" ")}</div>)}</div>}
 
-      {propietario && <button type="button" className="btn" aria-expanded={seguridad}
-        onClick={() => setSeguridad(!seguridad)}>Seguridad por filas</button>}
-      {propietario && seguridad && <SeguridadModelo id={id} espacioId={espacioId} esAdmin={esAdmin} catalogo={catalogo} />}
-      {historial && (
-        <div className="tarjeta">
-          <h2>Últimas actualizaciones</h2>
-          <div className="tabla-scroll">
-            <table className="datos"><thead><tr><th>Inicio</th><th>Origen</th><th>Estado</th><th>Filas</th><th>Mensaje</th></tr></thead>
-              <tbody>{historial.map(h => (
-                <tr key={h.id}><td>{fechaHora(h.inicio)}</td><td>{h.origen}{h.usuario ? ` · ${h.usuario}` : ""}</td>
-                  <td><span className={`estado ${h.estado.replace(" ", "")}`}>{h.estado}</span></td><td>{h.filas.toLocaleString("es-ES")}</td><td>{h.mensaje}</td></tr>
-              ))}</tbody></table>
-          </div>
-        </div>
-      )}
-
-      {vista === "informe" ? (
-        <VistaInforme modeloId={id} versionModelo={modelo.version} def={def} catalogo={catalogo} cargado={!!estado?.cargado} sucio={sucio} ocupado={ocupado}
-          informe={informe} cambiarInforme={cambiarInforme} paginaId={paginaId} elegirPagina={setPaginaId}
-          vistas={vistas} cambiarVista={cambiarVista} puedeEditar={puedeEditar}
-          alObtenerDatos={origen => setAsistente({ origen })} alActualizar={actualizar} aplicarMedida={aplicarMedida} />
+      {publicado ? (
+        <>
+          {editable && (
+            <div className="aviso-publicado" role="note">
+              <b>Vista publicada:</b> así verán este informe los lectores; pueden cambiar de página, filtrar y exportar, pero no editarlo.
+              {hayCambios && <> Incluye cambios que aún no has guardado: los lectores no los verán hasta que guardes.</>}
+            </div>
+          )}
+          <div ref={presentacion} className="presentacion">{vistaInforme}</div>
+        </>
       ) : (
-        <div className="vista-modelo">
-          {vista === "tablas" && <EditorTablas id={id} def={def} cambiar={cambiar} catalogo={catalogo} puedeEditar={puedeEditar} />}
-          {vista === "relaciones" && <EditorRelaciones id={id} def={def} cambiar={cambiar} catalogo={catalogo} estado={estado} puedeEditar={puedeEditar} />}
-          {vista === "medidas" && <EditorMedidas id={id} def={def} cambiar={cambiar} catalogo={catalogo} puedeEditar={puedeEditar} />}
-          {vista === "consulta" && <ConsultaPrueba id={id} def={def} catalogo={catalogo} cargado={!!estado?.cargado} sucio={sucio} />}
-        </div>
+        <>
+          {estado?.tablas && estado.tablas.some(t => t.avisos.length > 0 || t.truncada) &&
+            <div className="aviso atencion">{estado.tablas.filter(t => t.avisos.length).map(t => <div key={t.nombre}><b>{t.nombre}:</b> {t.avisos.join(" ")}</div>)}</div>}
+
+          {rol === "Propietario" && <button type="button" className="btn" aria-expanded={verAcceso}
+            onClick={() => setVerAcceso(!verAcceso)}>Acceso</button>}
+          {rol === "Propietario" && verAcceso && <AccesoModelo modeloId={id} nombre={nombre} />}
+          {historial && (
+            <div className="tarjeta">
+              <h2>Últimas actualizaciones</h2>
+              <div className="tabla-scroll">
+                <table className="datos"><thead><tr><th>Inicio</th><th>Origen</th><th>Estado</th><th>Filas</th><th>Mensaje</th></tr></thead>
+                  <tbody>{historial.map(h => (
+                    <tr key={h.id}><td>{fechaHora(h.inicio)}</td><td>{h.origen}{h.usuario ? ` · ${h.usuario}` : ""}</td>
+                      <td><span className={`estado ${h.estado.replace(" ", "")}`}>{h.estado}</span></td><td>{h.filas.toLocaleString("es-ES")}</td><td>{h.mensaje}</td></tr>
+                  ))}</tbody></table>
+              </div>
+            </div>
+          )}
+
+          <div className="editor-con-carril">
+            <CarrilVistas vista={vista} cambiar={setVista} />
+            <div className="editor-vista">
+              {vista === "informe" && vistaInforme}
+              {vista === "tablas" && <VistaTablas id={id} def={def} cambiar={cambiar} catalogo={catalogoVisto} estado={estadoVisto} puedeEditar
+                renombres={renombres} renombrar={renombrar} />}
+              {vista === "relaciones" && <EditorRelaciones id={id} def={def} cambiar={cambiar} catalogo={catalogoVisto} estado={estadoVisto} puedeEditar
+                renombres={renombres} renombrar={renombrar} deshacer={historia.length ? deshacer : null} />}
+              {vista === "medidas" && <VistaMedidas id={id} def={def} cambiar={cambiar} catalogo={catalogoVisto} puedeEditar />}
+            </div>
+          </div>
+        </>
       )}
 
       {asistente && <ObtenerDatos inicial={asistente.origen} alCargar={cargarTablas} alCerrar={() => setAsistente(null)} />}

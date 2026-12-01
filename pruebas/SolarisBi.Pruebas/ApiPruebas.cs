@@ -471,6 +471,7 @@ public class ApiRolesPruebas : IClassFixture<FabricaApi>
         Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsJsonAsync("/api/tableros", new { nombre = "t" })).StatusCode);
         var modelo = await (await admin.PostAsJsonAsync("/api/modelos", new { nombre = "Modelo de permisos del lector" })).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         var modeloId = modelo.GetProperty("id").GetInt32();
+        (await admin.PutAsJsonAsync($"/api/modelos/{modeloId}/accesos", new { cuenta = "lector1", rol = "Lector" })).EnsureSuccessStatusCode();
         var conexion = await (await admin.PostAsJsonAsync("/api/conexiones", new { nombre = "Conexión de permisos del lector", tipo = "Csv", parametros = new { archivo = "permisos.csv" } })).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         var conexionId = conexion.GetProperty("id").GetInt32();
         Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsync($"/api/modelos/{modeloId}/actualizar", null)).StatusCode);

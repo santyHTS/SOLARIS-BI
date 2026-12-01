@@ -121,6 +121,9 @@ public class InformeApiPruebas : IClassFixture<FabricaApi>
         }
         var lector = Cliente();
         (await lector.PostAsJsonAsync("/api/auth/entrar", new { usuario = "lectorinforme", contrasena = "clave-de-prueba-456" })).EnsureSuccessStatusCode();
+        // Sin acceso a este informe no existe para él; con acceso de Lector lo abre.
+        Assert.Equal(HttpStatusCode.NotFound, (await lector.GetAsync($"/api/modelos/{id}/informe")).StatusCode);
+        (await admin.PutAsJsonAsync($"/api/modelos/{id}/accesos", new { cuenta = "lectorinforme", rol = "Lector" })).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, (await lector.GetAsync($"/api/modelos/{id}/informe")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await lector.PutAsJsonAsync($"/api/modelos/{id}/informe", new { definicion = Informe(), version = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente().GetAsync($"/api/modelos/{id}/informe")).StatusCode);

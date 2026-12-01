@@ -4,14 +4,15 @@ import { EditorModelo, type Contexto } from "./EditorModelo";
 import type { VistaEditor } from "./editor/BarraEditor";
 
 type Props = {
-  puedeEditar: boolean; esAdmin: boolean; propietario: boolean; espacioId: number; abrirAlEntrar?: number | null; alContexto: (c: Contexto) => void;
+  /** Si puede crear modelos en el espacio; lo que puede hacer en cada uno lo dice su acceso («rol»). */
+  puedeEditar: boolean; abrirAlEntrar?: number | null; alContexto: (c: Contexto) => void;
   /** Pestaña con la que se abre el modelo que llega en «abrirAlEntrar». */
   vistaAlEntrar?: VistaEditor;
 };
 const msj = (x: unknown) => (x instanceof Error ? x.message : "Error inesperado.");
 export const fechaHora = (s?: string | null) => (s ? new Date(s.endsWith("Z") ? s : s + "Z").toLocaleString("es-ES") : "—");
 
-export function Modelos({ puedeEditar, esAdmin, propietario, espacioId, abrirAlEntrar, alContexto, vistaAlEntrar }: Props) {
+export function Modelos({ puedeEditar, abrirAlEntrar, alContexto, vistaAlEntrar }: Props) {
   const [lista, setLista] = useState<ModeloResumen[]>([]);
   const [abierto, setAbierto] = useState<number | null>(abrirAlEntrar ?? null);
   // Solo el modelo con el que se entró se abre en esa pestaña; los demás, en el informe.
@@ -37,7 +38,7 @@ export function Modelos({ puedeEditar, esAdmin, propietario, espacioId, abrirAlE
   }
 
   if (abierto !== null)
-    return <EditorModelo id={abierto} puedeEditar={puedeEditar} propietario={propietario} espacioId={espacioId} esAdmin={esAdmin} alContexto={alContexto} alCerrar={() => { setAbierto(null); setEntrada(null); cargar(); }}
+    return <EditorModelo id={abierto} puedeEditar={puedeEditar} alContexto={alContexto} alCerrar={() => { setAbierto(null); setEntrada(null); cargar(); }}
       vistaInicial={abierto === entrada ? vistaAlEntrar : undefined} />;
 
   return (
@@ -60,17 +61,18 @@ export function Modelos({ puedeEditar, esAdmin, propietario, espacioId, abrirAlE
         <h2>Modelos</h2>
         {lista.length ? (
           <table className="datos">
-            <thead><tr><th>Nombre</th><th>Datos</th><th>Última actualización</th><th>Tablas</th><th>Medidas</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Tu acceso</th><th>Datos</th><th>Última actualización</th><th>Tablas</th><th>Medidas</th><th></th></tr></thead>
             <tbody>{lista.map(m => (
               <tr key={m.id}>
                 <td>{m.nombre}</td>
+                <td><span className={`chip-acceso acceso-${m.rol.toLowerCase()}`}>{m.rol}</span></td>
                 <td>{m.cargado ? "En memoria" : "Sin cargar"}{m.intervaloMinutos ? ` · cada ${m.intervaloMinutos} min` : ""}</td>
                 <td>{fechaHora(m.ultimaActualizacion)} <span className={`estado ${m.ultimoEstado}`}>{m.ultimoEstado}</span></td>
                 <td>{m.tablas}</td><td>{m.medidas}</td>
                 <td className="acciones-fila">
-                  <button className="btn" onClick={() => setAbierto(m.id)}>Abrir</button>{" "}
-                  {puedeEditar && <button className="btn" onClick={() => actualizar(m.id)}>Actualizar datos</button>}{" "}
-                  {propietario && <button className="btn" onClick={() => borrar(m)}>Borrar</button>}
+                  <button className="btn" onClick={() => setAbierto(m.id)}>{m.rol === "Lector" ? "Ver" : "Abrir"}</button>{" "}
+                  {m.rol !== "Lector" && <button className="btn" onClick={() => actualizar(m.id)}>Actualizar datos</button>}{" "}
+                  {m.rol === "Propietario" && <button className="btn" onClick={() => borrar(m)}>Borrar</button>}
                 </td>
               </tr>
             ))}</tbody>

@@ -29,6 +29,17 @@ public sealed class MiembroEspacio
     public int? AgregadoPorId { get; set; }
 }
 
+/// <summary>
+/// Quién puede abrir un modelo (con su informe) y cómo: Editor o Lector. Los propietarios del espacio lo ven todo;
+/// el resto de miembros solo ve los modelos en los que tiene un acceso.
+/// </summary>
+public sealed class AccesoModelo
+{
+    public int ModeloId { get; set; }
+    public int UsuarioId { get; set; }
+    public RolEspacio Rol { get; set; } = RolEspacio.Lector;
+}
+
 public sealed class OrigenCompartido
 {
     public int EspacioId { get; set; }

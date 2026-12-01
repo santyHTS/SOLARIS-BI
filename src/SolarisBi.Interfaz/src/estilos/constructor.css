@@ -1,0 +1,41 @@
+/* Constructor de medidas: «Suma de» en azul y el campo en su ficha naranja, como en la explicación. Solo tokens del tema. */
+.modo-formula { justify-self: start; margin: 4px 0 2px; }
+.constructor-medida { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; background: var(--s-superficie-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.constructor-medida > .selector-segmentos { justify-self: start; }
+.paso-calculo { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.paso-calculo > .operador { align-self: center; padding: 4px 8px; font: inherit; font-size: 18px; font-weight: 700; color: var(--s-acento); background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); cursor: pointer; }
+.rotulo-si { align-self: center; min-width: 58px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-calculo); }
+.termino { display: grid; gap: 6px; flex: 1 1 320px; min-width: 0; padding: 8px 10px; background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.termino-linea, .condicion, .termino-acciones, .valor-condicion, .valores-elegidos { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.termino-tipo { padding: 2px 4px; font: inherit; font-size: 16px; font-weight: 600; color: var(--c-calculo); background: transparent; border: 0; border-bottom: 1px dashed var(--c-calculo); border-radius: 0; cursor: pointer; }
+.condicion { padding-left: 14px; font-size: 13px; }
+.condicion select, .valor-condicion select { padding: 3px 6px; font: inherit; font-size: 12.5px; border: 1px solid var(--s-borde-fuerte); border-radius: 6px; background: var(--s-superficie); color: var(--s-texto); }
+.rotulo-condicion { font-size: 12px; font-weight: 600; color: var(--s-texto-suave); }
+.numero-condicion { width: 110px; padding: 4px 6px; font: inherit; font-size: 13px; border: 1px solid var(--s-borde-fuerte); border-radius: 6px; background: var(--s-superficie); color: var(--s-texto); }
+.termino-acciones { padding-left: 14px; }
+.termino .quitar { margin-left: auto; padding: 0 6px; font: inherit; font-size: 12px; cursor: pointer; background: none; color: var(--s-texto-suave); border: 0; }
+.termino .quitar:hover { color: var(--s-error); }
+.ficha-campo { display: inline-flex; flex-direction: column; align-items: center; padding: 2px 10px; font-weight: 600; line-height: 1.2; color: var(--c-campo-texto); background: var(--c-campo-fondo); border-radius: 7px; }
+.ficha-campo small { font-size: 10px; font-weight: 400; opacity: .85; }
+.ficha-medida { padding: 2px 10px; font-weight: 600; color: var(--c-medida); border: 1px dashed var(--c-medida); border-radius: 7px; }
+.ficha-valor { display: inline-flex; gap: 4px; align-items: center; padding: 1px 4px 1px 8px; font-size: 12.5px; font-weight: 600; color: var(--c-numero); background: var(--s-fondo-2); border-radius: 999px; }
+.ficha-valor button { padding: 0 4px; font-size: 11px; cursor: pointer; background: none; color: var(--s-texto-suave); border: 0; }
+.constructor-resultado { margin: 0; font-size: 12.5px; color: var(--s-texto-suave); }
+.constructor-resultado code { color: var(--c-calculo); overflow-wrap: anywhere; }
+.constructor-resultado.incompleto { color: var(--s-aviso); font-weight: 600; }
+
+/* Lista con buscador */
+.selector-buscable { position: relative; display: inline-block; }
+.selector-boton { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; font: inherit; font-size: 13px; cursor: pointer; background: none; color: var(--s-texto); border: 1px solid transparent; border-radius: 8px; }
+.selector-boton:hover, .selector-boton[aria-expanded="true"] { border-color: var(--s-borde-fuerte); background: var(--s-superficie-2); }
+.selector-boton.vacio { padding: 4px 10px; color: var(--s-texto-suave); border: 1px dashed var(--s-borde-fuerte); }
+.selector-boton .flecha { font-size: 11px; color: var(--s-texto-suave); }
+.como-enlace .selector-boton.vacio { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--s-acento-osc, var(--s-acento)); border: 0; }
+.selector-panel { position: absolute; z-index: 30; top: calc(100% + 3px); left: 0; display: grid; gap: 4px; width: 260px; padding: 6px; background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); }
+.selector-panel input { width: 100%; padding: 5px 8px; font: inherit; font-size: 12.5px; background: var(--s-superficie-2); color: var(--s-texto); border: 1px solid var(--s-borde); border-radius: 6px; }
+.selector-panel ul { max-height: 240px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.selector-panel li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; border-radius: 5px; }
+.selector-panel li[aria-selected="true"] { background: var(--s-acento-sutil); box-shadow: inset 3px 0 0 var(--s-acento); }
+.selector-panel li.elegida .nombre { font-weight: 700; }
+.selector-panel li small { color: var(--s-texto-suave); }
+.selector-panel li.nada { cursor: default; }

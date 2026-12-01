@@ -37,25 +37,56 @@ public interface IPermisosEspacios
     Task<bool> ExisteAsync(int espacioId, CancellationToken ct);
     Task<int?> EspacioDeAsync(TipoRecurso tipo, int recurso, CancellationToken ct);
     Task<bool> OrigenCompartidoAsync(int conexionId, int espacioId, CancellationToken ct);
+    /// <summary>El rol de una persona en un modelo (o en el informe de un modelo), o null si no tiene acceso a él.</summary>
+    Task<RolEspacio?> RolEnModeloAsync(int usuarioId, TipoRecurso tipo, int recurso, CancellationToken ct);
 }
 
 public sealed class AutorizacionEspacios(IUsuarioActual usuario, IPermisosEspacios permisos)
 {
     public async Task<RolEspacio> ExigirAsync(int espacio, AccionEspacio accion, CancellationToken ct)
     {
+        var rol = await RolEnEspacioAsync(espacio, ct);
+        Comprobar(rol, accion);
+        return rol;
+    }
+
+    private async Task<RolEspacio> RolEnEspacioAsync(int espacio, CancellationToken ct)
+    {
         if (!await permisos.ExisteAsync(espacio, ct)) throw NoEncontrado();
         var rol = usuario.RolGlobal == RolUsuario.Administrador ? RolEspacio.Propietario
             : await usuario.RolEnAsync(espacio, ct);
-        if (rol is null) throw NoEncontrado();
+        return rol ?? throw NoEncontrado();
+    }
+
+    private void Comprobar(RolEspacio rol, AccionEspacio accion)
+    {
         if (accion == AccionEspacio.Administrar && rol != RolEspacio.Propietario ||
             (accion is AccionEspacio.Editar or AccionEspacio.ExplorarOrigen) && rol == RolEspacio.Lector ||
             accion == AccionEspacio.Aprobar && usuario.RolGlobal is not (RolUsuario.Administrador or RolUsuario.Aprobador))
             throw Prohibido();
-        return rol.Value;
+    }
+
+    /// <summary>
+    /// El rol con el que se trabaja en un modelo: los propietarios del espacio, el suyo; los demás, el que tengan en ese modelo
+    /// (Editor o Lector). Sin acceso al modelo, el modelo «no existe» para esa persona.
+    /// </summary>
+    public async Task<RolEspacio> RolEnModeloAsync(TipoRecurso tipo, int id, CancellationToken ct)
+    {
+        var espacio = await permisos.EspacioDeAsync(tipo, id, ct) ?? throw NoEncontrado();
+        if (espacio != usuario.EspacioActivo) throw NoEncontrado();
+        var rol = await RolEnEspacioAsync(espacio, ct);
+        if (rol == RolEspacio.Propietario) return rol;
+        return usuario.Id is { } persona ? await permisos.RolEnModeloAsync(persona, tipo, id, ct) ?? throw NoEncontrado() : throw NoEncontrado();
     }
 
     public async Task ExigirRecursoAsync(TipoRecurso tipo, int id, AccionEspacio accion, CancellationToken ct)
     {
+        // Modelos e informes: manda el rol que la persona tiene en ese modelo.
+        if (tipo is TipoRecurso.Modelo or TipoRecurso.Informe)
+        {
+            Comprobar(await RolEnModeloAsync(tipo, id, ct), accion == AccionEspacio.CrearConsulta ? AccionEspacio.Editar : accion);
+            return;
+        }
         var espacio = await permisos.EspacioDeAsync(tipo, id, ct) ?? throw NoEncontrado();
         if (espacio != usuario.EspacioActivo)
         {

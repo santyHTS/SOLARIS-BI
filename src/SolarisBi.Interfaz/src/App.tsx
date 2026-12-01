@@ -158,7 +158,7 @@ export default function App() {
         alAbrirModelo={abrirModelo} alIrAModelos={() => setVista("modelos")} alContexto={setContexto} />}
       {espacio && vista === "herramientas" && <Inicio puedeEditar={puedeEditar} />}
       {espacio && vista === "conexiones" && <Conexiones key={espacioId} puedeEditar={puedeEditar} esAdmin={usuario.rol === "Administrador"} puedeRevisar={usuario.rol === "Administrador" || usuario.rol === "Aprobador"} />}
-      {espacio && vista === "modelos" && <Modelos key={espacioId} espacioId={espacioId} puedeEditar={puedeEditar} propietario={propietario} esAdmin={esAdmin} abrirAlEntrar={modeloInicial} vistaAlEntrar={vistaModelo} alContexto={setContexto} />}
+      {espacio && vista === "modelos" && <Modelos key={espacioId} puedeEditar={puedeEditar} abrirAlEntrar={modeloInicial} vistaAlEntrar={vistaModelo} alContexto={setContexto} />}
     </>
   );
 }

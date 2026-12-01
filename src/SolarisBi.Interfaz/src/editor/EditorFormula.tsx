@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type DefinicionModelo, type FiltroConsulta, type Medida, type ValidacionMedida } from "../api";
+import { enEspanol } from "../medidas/espanol";
 import { useConsulta } from "../visuales/comun";
 import { formatear } from "../visuales/formato";
 import {
@@ -25,7 +26,7 @@ type Props = {
 export function EditorFormula({ modeloId, version, def, elementos, informe, existente, filtros, aplicar, cerrar }: Props) {
   const esNueva = !existente;
   const [a, setA] = useState<Asistente>(() => ({ ...asistenteVacio(), operacion: existente ? "libre" : "suma" }));
-  const [texto, setTexto] = useState(existente?.expresion ?? "");
+  const [texto, setTexto] = useState(enEspanol(existente?.expresion ?? ""));
   const [nombrePropio, setNombre] = useState<string | null>(existente?.nombre ?? null);
   const [formatoPropio, setFormato] = useState<string | null>(existente?.formato ?? null);
   const [validacion, setValidacion] = useState<{ para: string; r: ValidacionMedida } | null>(null);

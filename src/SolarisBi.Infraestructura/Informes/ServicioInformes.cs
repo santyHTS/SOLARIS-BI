@@ -22,7 +22,7 @@ public class ServicioInformes
     static readonly HashSet<string> TiposVisual = new(StringComparer.Ordinal)
     {
         "tarjeta", "columnas", "barras", "lineas", "areas", "combinado", "circular", "dispersion",
-        "medidor", "treemap", "embudo", "cascada", "tabla", "matriz", "segmentacion", "texto",
+        "medidor", "anillos", "treemap", "embudo", "cascada", "tabla", "matriz", "segmentacion", "texto",
     };
     static readonly string[] PropiedadesPagina = { "id", "nombre", "visuales" };
     // «ancho» es de los informes anteriores a la rejilla: se sigue admitiendo.

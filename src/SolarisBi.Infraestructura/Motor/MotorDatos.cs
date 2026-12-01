@@ -44,7 +44,7 @@ public sealed record VistaPreviaPasos(List<ColumnaCatalogo> Columnas, List<objec
 /// Motor de datos: DuckDB en memoria. Una conexión carga y otra consulta, así que una actualización no frena las consultas.
 /// Cada carga crea un esquema nuevo («m{modelo}_g{n}»); al terminar se cambia el vigente y se borra el anterior (nunca se ve un modelo a medias).
 /// </summary>
-public sealed class MotorDatos : IDisposable
+public sealed partial class MotorDatos : IDisposable
 {
     readonly OpcionesMotor _op;
     readonly DuckDBConnection _baseCn, _cargaCn, _consultaCn;
@@ -198,7 +198,16 @@ public sealed class MotorDatos : IDisposable
                     hechas.Add(t.Calendario.Tabla); // ya cargada por el orden
                     origenSql = SqlCalendario(esq, t.Calendario, hechas);
                 }
-                else throw new ErrorModelo($"La tabla «{t.Nombre}» no tiene origen ni es un calendario.");
+                else if (t.Unificacion is not null)
+                {
+                    // Las dos tablas de origen ya están creadas: el orden de carga las pone antes.
+                    ResultadoUnificacion u;
+                    try { u = CompiladorUnificacion.Compilar(t.Unificacion, ctx); }
+                    catch (ErrorModelo e) { throw new ErrorModelo($"Tabla unificada «{t.Nombre}»: {e.Message}"); }
+                    info = new EstadoTabla { Nombre = t.Nombre, Procedencia = u.Procedencia };
+                    origenSql = u.Sql;
+                }
+                else throw new ErrorModelo($"La tabla «{t.Nombre}» no tiene origen ni es un calendario o una unificación.");
 
                 ResultadoPasos res;
                 try { res = await Task.Run(() => CompiladorPasos.Compilar(origenSql, t.Pasos, ctx), ct); }
@@ -261,12 +270,13 @@ public sealed class MotorDatos : IDisposable
         }
     }
 
-    /// <summary>Orden en que se crean las tablas finales: primero las que no dependen de otras (combinar, anexar, calendario).</summary>
+    /// <summary>Orden en que se crean las tablas finales: primero las que no dependen de otras (combinar, anexar, calendario, unificación).</summary>
     static List<string> OrdenDeCarga(DefinicionModelo def)
     {
         var deps = def.Tablas.ToDictionary(t => t.Nombre,
             t => t.Pasos.Where(p => p.Tipo is "combinar" or "anexar" && !string.IsNullOrWhiteSpace(p.Tabla)).Select(p => p.Tabla!)
-                .Concat(t.Calendario is null ? Array.Empty<string>() : new[] { t.Calendario.Tabla }).ToList(),
+                .Concat(t.Calendario is null ? Array.Empty<string>() : new[] { t.Calendario.Tabla })
+                .Concat(t.Unificacion is null ? Array.Empty<string>() : new[] { t.Unificacion.Principal, t.Unificacion.Secundaria }).ToList(),
             StringComparer.OrdinalIgnoreCase);
         var orden = new List<string>(); var estado = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         void Visitar(string n, Stack<string> pila)
@@ -392,54 +402,6 @@ public sealed class MotorDatos : IDisposable
         return (filas, truncada, avisos);
     }
 
-    // ---------- Relaciones ----------
-    List<EstadoRelacion> ValidarRelaciones(DefinicionModelo def, EstadoModelo estado)
-    {
-        var lista = new List<EstadoRelacion>();
-        foreach (var r in def.Relaciones)
-        {
-            var e = new EstadoRelacion();
-            lista.Add(e);
-            try
-            {
-                if (r.Cardinalidad is not ("muchos-uno" or "uno-uno"))
-                    throw new ErrorModelo("Las relaciones muchos-a-muchos no se admiten en esta versión: use una tabla puente.");
-                if (r.Direccion is not ("simple" or "doble")) throw new ErrorModelo("La dirección debe ser «simple» o «doble».");
-                if (!estado.Tablas.TryGetValue(r.DesdeTabla, out var td)) throw new ErrorModelo($"La tabla «{r.DesdeTabla}» no existe.");
-                if (!estado.Tablas.TryGetValue(r.HaciaTabla, out var th)) throw new ErrorModelo($"La tabla «{r.HaciaTabla}» no existe.");
-                var cd = td.Columnas.FirstOrDefault(c => c.Nombre.Equals(r.DesdeColumna, StringComparison.OrdinalIgnoreCase)) ?? throw new ErrorModelo($"La columna «{r.DesdeColumna}» no existe en «{td.Nombre}».");
-                var ch = th.Columnas.FirstOrDefault(c => c.Nombre.Equals(r.HaciaColumna, StringComparison.OrdinalIgnoreCase)) ?? throw new ErrorModelo($"La columna «{r.HaciaColumna}» no existe en «{th.Nombre}».");
-                bool Num(string t) => t.StartsWith("BIGINT") || t.StartsWith("INTEGER") || t.StartsWith("DOUBLE") || t.StartsWith("DECIMAL") || t.StartsWith("HUGEINT");
-                bool Fec(string t) => t.StartsWith("DATE") || t.StartsWith("TIMESTAMP");
-                if (!(cd.Tipo == ch.Tipo || (Num(cd.Tipo) && Num(ch.Tipo)) || (Fec(cd.Tipo) && Fec(ch.Tipo))))
-                    throw new ErrorModelo($"Los tipos no son compatibles ({td.Nombre}[{cd.Nombre}] es {cd.Tipo} y {th.Nombre}[{ch.Nombre}] es {ch.Tipo}). Convierta uno con el paso «tipo».");
-
-                long Dup(string tabla, string col)
-                {
-                    using var cmd = _cargaCn.CreateCommand();
-                    cmd.CommandText = $"SELECT count({Q(col)}) - count(DISTINCT {Q(col)}) FROM {Q(estado.Esquema)}.{Q(tabla)}";
-                    return Convert.ToInt64(cmd.ExecuteScalar());
-                }
-                var dup = Dup(th.Nombre, ch.Nombre);
-                if (dup > 0) throw new ErrorModelo($"«{th.Nombre}[{ch.Nombre}]» tiene {dup:N0} valores repetidos: en una relación «uno» cada valor debe aparecer una sola vez, o los totales se multiplicarían.");
-                if (r.Cardinalidad == "uno-uno")
-                {
-                    var dup2 = Dup(td.Nombre, cd.Nombre);
-                    if (dup2 > 0) throw new ErrorModelo($"«{td.Nombre}[{cd.Nombre}]» tiene {dup2:N0} valores repetidos y la relación es uno-a-uno.");
-                }
-                using (var cmd = _cargaCn.CreateCommand())
-                {
-                    cmd.CommandText = $"SELECT count(*) FROM {Q(estado.Esquema)}.{Q(td.Nombre)} f WHERE f.{Q(cd.Nombre)} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {Q(estado.Esquema)}.{Q(th.Nombre)} d WHERE d.{Q(ch.Nombre)} = f.{Q(cd.Nombre)})";
-                    e.Huerfanas = Convert.ToInt64(cmd.ExecuteScalar());
-                }
-                e.Mensaje = e.Huerfanas > 0 ? $"{e.Huerfanas:N0} filas de «{td.Nombre}» no tienen correspondencia en «{th.Nombre}»." : "";
-            }
-            catch (ErrorModelo ex) { e.Valida = false; e.Mensaje = ex.Message; }
-            catch (DuckDBException ex) { e.Valida = false; e.Mensaje = Limpio(ex.Message); }
-        }
-        return lista;
-    }
-
     // =====================================================================
     // Consultas
     // =====================================================================
@@ -480,7 +442,7 @@ public sealed class MotorDatos : IDisposable
                 resultado.Filas = datos;
                 if (q.TotalGeneral && plan.NumDimensiones > 0)
                 {
-                    var qt = new ConsultaModelo { Medidas = q.Medidas, Filtros = q.Filtros, Limite = 1 };
+                    var qt = new ConsultaModelo { Medidas = q.Medidas, Filtros = q.Filtros, Limite = 1, Parametros = q.Parametros };
                     var total = Leer(_consultaCn, new ConstructorConsultas(def, tablas).Construir(qt)).FirstOrDefault();
                     if (total is not null)
                     {

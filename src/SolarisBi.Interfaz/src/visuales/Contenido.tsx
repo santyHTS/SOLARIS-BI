@@ -7,7 +7,7 @@ import { Leyenda, type Interaccion } from "./comun";
 import { claveValor, nivelDe, pivotar } from "./consulta";
 import { Dispersion, type PuntoDisp } from "./Dispersion";
 import { etiqueta, formatear } from "./formato";
-import { Medidor, Tarjeta } from "./Indicadores";
+import { Anillos, Medidor, Tarjeta } from "./Indicadores";
 import { Matriz } from "./Matriz";
 import { Cascada, Circular, claseSerie, Embudo, Treemap, type Porcion } from "./Partes";
 import { Tabla } from "./Tabla";
@@ -17,6 +17,8 @@ type Props = {
   modeloId: number; version: string; v: Visual; consulta: ConsultaModelo; res: ResultadoConsulta;
   ruta: PasoExploracion[]; formatoDe: (m: string) => string | undefined; interaccion: Interaccion;
   alSeleccionarVarios: (puntos: Valor[][]) => void;
+  /** La descripción de una medida («cómo se calcula»). */
+  descripcionDe: (m: string) => string | undefined;
 };
 
 /** ¿La suma de las partes da el total que calcula el motor? Si no (porcentajes, promedios, distintos), no se puede sumar. */
@@ -34,8 +36,9 @@ export function Contenido(p: Props) {
   const color = (nombre: string, i: number) => claseDe(v.opciones.colores, nombre, i);
 
   if (v.tipo === "tarjeta") return <Tarjeta v={v} res={res} formatoDe={formatoDe} />;
+  if (v.tipo === "anillos") return <Anillos v={v} res={res} formatoDe={formatoDe} descripcionDe={p.descripcionDe} />;
   if (v.tipo === "medidor")
-    return <div className="grafico"><AreaGrafica>{(ancho, alto) => <Medidor v={v} res={res} formatoDe={formatoDe} ancho={Math.min(ancho, Math.max(160, (alto - 70) * 2))} />}</AreaGrafica></div>;
+    return <div className="grafico"><AreaGrafica>{(ancho, alto) => <Medidor v={v} res={res} formatoDe={formatoDe} ancho={Math.min(ancho, Math.max(150, (alto - 130) * 2))} />}</AreaGrafica></div>;
   if (res.filas.length === 0) return <div className="vacio"><strong>Sin datos</strong><span className="suave">No hay filas con los filtros puestos.</span></div>;
   if (v.tipo === "tabla")
     return (
@@ -120,12 +123,17 @@ export function Contenido(p: Props) {
   const conSerie = res.columnas.filter(c => c.rol === "dimension").length > 1;
   const pedidas = v.tipo === "combinado" ? [...v.valores, ...v.lineas] : conSerie ? [v.valores[0]] : v.valores;
   const piv = pivotar(res, [...new Set(pedidas.filter(Boolean))]);
+  const esLinea = (medida: string) => v.tipo === "lineas" || (v.tipo === "combinado" && v.lineas.includes(medida) && !v.valores.includes(medida));
+  // En la combinada, las columnas son la referencia (gris) y las líneas toman los colores desde el primero (naranja).
+  const combinada = v.tipo === "combinado" && piv.series.some(s => esLinea(s.medida)) && piv.series.some(s => !esLinea(s.medida));
+  const lineasAntes = (i: number) => piv.series.slice(0, i).filter(s => esLinea(s.medida)).length;
   const series: SerieGrafica[] = piv.series.map((s, i) => {
-    const esLinea = v.tipo === "lineas" || (v.tipo === "combinado" && v.lineas.includes(s.medida) && !v.valores.includes(s.medida));
+    const linea = esLinea(s.medida);
+    const clase = !combinada ? color(s.nombre, i) : linea ? color(s.nombre, lineasAntes(i)) : v.opciones.colores[s.nombre] !== undefined ? color(s.nombre, i) : "sn";
     return {
-      nombre: s.nombre, valores: s.valores, serieValor: s.serieValor, clase: color(s.nombre, i), formato: formatoDe(s.medida),
-      tipo: esLinea ? "linea" : v.tipo === "areas" ? "area" : "barra",
-      secundario: v.tipo === "combinado" && esLinea && v.opciones.ejeSecundario,
+      nombre: s.nombre, valores: s.valores, serieValor: s.serieValor, clase, formato: formatoDe(s.medida),
+      tipo: linea ? "linea" : v.tipo === "areas" ? "area" : "barra",
+      secundario: v.tipo === "combinado" && linea && v.opciones.ejeSecundario && !v.opciones.columnasDeFondo,
     };
   });
   const visibles = series.filter(s => !ocultas.has(s.nombre));
@@ -137,7 +145,8 @@ export function Contenido(p: Props) {
       {res.truncado && <p className="suave">Hay más categorías de las que se muestran (sube el límite o filtra).</p>}
       <AreaGrafica {...ejes}>{(ancho, alto) => (
         <Cartesiana ancho={ancho} alto={alto} horizontal={v.tipo === "barras"} modo={v.opciones.apilado} categorias={piv.categorias}
-          campoCategoria={categoria} campoSerie={conSerie ? v.serie : undefined} series={visibles} etiquetas={v.opciones.etiquetas} interaccion={interaccion} />
+          campoCategoria={categoria} campoSerie={conSerie ? v.serie : undefined} series={visibles} etiquetas={v.opciones.etiquetas} interaccion={interaccion}
+          columnasDeFondo={combinada && v.opciones.columnasDeFondo} />
       )}</AreaGrafica>
     </div>
   );

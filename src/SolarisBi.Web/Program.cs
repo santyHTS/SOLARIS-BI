@@ -62,6 +62,10 @@ builder.Services.AddScoped<IPermisosEspacios, PermisosEspaciosEf>();
 builder.Services.AddScoped<AutorizacionEspacios>();
 builder.Services.AddScoped<IRepositorioEspacios, RepositorioEspaciosEf>();
 builder.Services.AddScoped<GestionEspacios>();
+builder.Services.AddScoped<IAccesosModelo, AccesosModeloEf>();
+// Directorio de cuentas para dar acceso: hoy las de SOLARIS BI; se cambia aquí por otro (directorio corporativo, API…).
+builder.Services.AddScoped<IDirectorioCuentas, DirectorioCuentasEf>();
+builder.Services.AddScoped<GestionAccesosModelo>();
 builder.Services.AddScoped<ITableros, TablerosEf>();
 builder.Services.AddScoped<GestionTableros>();
 builder.Services.AddScoped<IPoliticasFilas, PoliticasFilasEf>();

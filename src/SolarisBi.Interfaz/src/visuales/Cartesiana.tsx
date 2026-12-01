@@ -1,5 +1,6 @@
+import { useId } from "react";
 import { marca, usePista, type Interaccion } from "./comun";
-import { dominioConCero, lineal, marcas } from "./escalas";
+import { curva, dominioConCero, holgura, lineal, marcas } from "./escalas";
 import { corto, etiqueta, formatear, recortar } from "./formato";
 import type { Valor } from "./tipos";
 
@@ -24,23 +25,33 @@ type Props = {
   series: SerieGrafica[];
   etiquetas: boolean;
   interaccion: Interaccion;
+  /**
+   * Combinada «de evolución»: las columnas van abajo, con su propia escala y sin eje, como referencia; el eje es el de la
+   * línea y se ajusta a sus valores (sin empezar en cero), para que se vea bien cómo cambia.
+   */
+  columnasDeFondo?: boolean;
 };
 
 /** Gráfica con dos ejes: columnas, barras, líneas, áreas y combinada. */
 export function Cartesiana(p: Props) {
   const pista = usePista();
+  const degradado = `degradado-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const n = p.categorias.length;
   const horizontal = !!p.horizontal;
   const apilar = p.modo !== "agrupado";
   const porcentaje = p.modo === "porcentaje";
   const principales = p.series.filter(s => !s.secundario);
   const secundarias = p.series.filter(s => s.secundario);
+  const lineas = p.series.filter(s => s.tipo === "linea");
+  const fondo = !!p.columnasDeFondo && !horizontal && !apilar && lineas.length > 0 && p.series.some(s => s.tipo === "barra");
+  // Con una sola línea, sus valores van en píldoras y debajo lleva un degradado de su color.
+  const unaLinea = lineas.length === 1 && (fondo || p.series.length === 1);
 
   const alto = horizontal ? Math.max(p.alto, n * 24 + 40) : p.alto;
   const m = {
     izq: horizontal ? Math.min(170, Math.round(p.ancho * 0.3)) : 56,
     der: secundarias.length ? 56 : 14,
-    sup: 14,
+    sup: unaLinea && p.etiquetas ? 26 : 14,
     inf: horizontal ? 26 : 40,
   };
   const w = Math.max(10, p.ancho - m.izq - m.der);
@@ -71,13 +82,13 @@ export function Cartesiana(p: Props) {
     }));
 
   const extremos: number[] = [];
-  for (const s of principales)
+  for (const s of fondo ? principales.filter(x => x.tipo === "linea") : principales)
     p.categorias.forEach((_, i) => {
       const t = tramos.get(s)?.[i];
       if (t) extremos.push(t[0], t[1]);
       else if (s.tipo === "linea") { const v = valorEn(s, i); if (v !== null) extremos.push(v); }
     });
-  const [d0, d1] = dominioConCero(extremos);
+  const [d0, d1] = fondo ? holgura(extremos) : dominioConCero(extremos);
   const eje = marcas(d0, porcentaje && d1 > 0 ? 1 : d1, horizontal ? Math.max(2, Math.floor(w / 90)) : Math.max(2, Math.floor(h / 44)));
   const eje2 = (() => {
     const [a, b] = dominioConCero(secundarias.flatMap(s => s.valores));
@@ -89,9 +100,13 @@ export function Cartesiana(p: Props) {
   const banda = (horizontal ? h : w) / Math.max(1, n);
   const centro = (i: number) => banda * i + banda / 2;
   const barras = principales.filter(s => s.tipo === "barra");
-  const grosor = Math.max(1, (banda * 0.72) / (apilar ? 1 : Math.max(1, barras.length)));
-  const formatoEje = porcentaje ? "porcentaje" : principales[0]?.formato;
+  // De fondo, las columnas ocupan el 40 % de abajo con su propia escala.
+  const maxBarra = Math.max(0, ...barras.flatMap(s => s.valores.filter((x): x is number => x !== null)));
+  const yBarra = fondo ? lineal(0, maxBarra || 1, h, h * 0.6) : y;
+  const grosor = Math.max(1, (banda * (fondo ? 0.5 : 0.72)) / (apilar ? 1 : Math.max(1, barras.length)));
+  const formatoEje = porcentaje ? "porcentaje" : fondo ? lineas[0]?.formato : principales[0]?.formato;
   const verEtiquetas = p.etiquetas && (horizontal ? grosor >= 12 : grosor >= 26 || (!barras.length && banda >= 44));
+  const verPildoras = p.etiquetas && unaLinea && banda >= 40;
   const cadaCuantas = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 56))));
 
   const punto = (s: SerieGrafica, i: number): Valor[] => [
@@ -104,16 +119,25 @@ export function Cartesiana(p: Props) {
     return [etiqueta(p.categorias[i]), `${s.nombre}: ${real}${parte}`];
   };
 
-  const rutaLinea = (s: SerieGrafica, escala: (v: number) => number) => {
-    let d = "", abierta = false;
+  /** Los trozos seguidos de una línea (un hueco sin dato la corta). */
+  const trozos = (s: SerieGrafica, escala: (v: number) => number) => {
+    const lista: [number, number][][] = [];
+    let actual: [number, number][] | null = null;
     p.categorias.forEach((_, i) => {
       const t = tramos.get(s)?.[i];
       const v = t ? t[1] : valorEn(s, i);
-      if (v === null) { abierta = false; return; }
-      d += `${abierta ? "L" : "M"}${centro(i)},${escala(v)} `;
-      abierta = true;
+      if (v === null) { actual = null; return; }
+      if (!actual) { actual = []; lista.push(actual); }
+      actual.push([centro(i), escala(v)]);
     });
-    return d;
+    return lista;
+  };
+  const rutaLinea = (s: SerieGrafica, escala: (v: number) => number) => trozos(s, escala).map(curva).join(" ");
+  /** Debajo de la línea, hasta la base (el cero, o el pie si el eje no empieza en cero). */
+  const rutaDegradado = (s: SerieGrafica, escala: (v: number) => number) => {
+    const base = fondo ? h : Math.min(h, Math.max(0, y(0)));
+    return trozos(s, escala).filter(t => t.length > 1)
+      .map(t => `${curva(t)} L${t[t.length - 1][0]},${base} L${t[0][0]},${base} Z`).join(" ");
   };
   const rutaArea = (s: SerieGrafica) => {
     const ts = tramos.get(s)!;
@@ -152,14 +176,22 @@ export function Cartesiana(p: Props) {
           ) : null)}
 
           {principales.filter(s => s.tipo === "area").map(s => <path key={s.nombre} d={rutaArea(s)} className={`area ${s.clase}`} />)}
-          {p.series.length === 1 && p.series[0].tipo === "linea" && n > 1 && p.series[0].valores.every(x => x !== null && x >= 0) && (
-            <path d={`${rutaLinea(p.series[0], y)} L${centro(n - 1)},${y(0)} L${centro(0)},${y(0)} Z`} className={`area-suave relleno ${p.series[0].clase}`} />
+          {unaLinea && n > 1 && (fondo || lineas[0].valores.every(x => x === null || x >= 0)) && (
+            <>
+              <defs>
+                <linearGradient id={degradado} x1="0" y1="0" x2="0" y2="1" className={`tinta ${lineas[0].clase}`}>
+                  <stop offset="0%" stopColor="currentColor" stopOpacity={0.34} />
+                  <stop offset="100%" stopColor="currentColor" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <path d={rutaDegradado(lineas[0], lineas[0].secundario ? y2 : y)} fill={`url(#${degradado})`} className="area-degradado" />
+            </>
           )}
 
           {barras.map((s, k) => p.categorias.map((_, i) => {
             const t = tramos.get(s)![i];
             if (!t) return null;
-            const a = y(t[0]), b = y(t[1]);
+            const a = yBarra(t[0]), b = yBarra(t[1]);
             const desplaza = banda * i + (banda - grosor * (apilar ? 1 : barras.length)) / 2 + (apilar ? 0 : grosor * k);
             const r = horizontal
               ? { x: Math.min(a, b), y: desplaza, width: Math.abs(b - a), height: grosor }
@@ -168,12 +200,12 @@ export function Cartesiana(p: Props) {
             return (
               <g key={`${s.nombre}-${i}`}>
                 <rect {...r} {...marca(p.interaccion, punto(s, i), texto(s, i), pista, `barra relleno ${s.clase}`)} />
-                {verEtiquetas && (apilar ? (horizontal ? r.width : r.height) > 16 : true) && (
-                  <text className={apilar ? "valor dentro" : "valor"} textAnchor={horizontal && !apilar ? (v < 0 ? "end" : "start") : "middle"}
+                {(verEtiquetas || (fondo && p.etiquetas && banda >= 40)) && (apilar ? (horizontal ? r.width : r.height) > 16 : true) && (
+                  <text className={apilar ? "valor dentro" : fondo ? "valor valor-fondo" : "valor"} textAnchor={horizontal && !apilar ? (v < 0 ? "end" : "start") : "middle"}
                     x={horizontal ? (apilar ? r.x + r.width / 2 : v < 0 ? r.x - 4 : r.x + r.width + 4) : r.x + r.width / 2}
                     y={horizontal ? r.y + r.height / 2 : apilar ? r.y + r.height / 2 : v < 0 ? r.y + r.height + 12 : r.y - 4}
                     dy={horizontal || apilar ? "0.32em" : undefined}>
-                    {corto(v, porcentaje ? "porcentaje" : s.formato)}
+                    {fondo ? formatear(v, s.formato) : corto(v, porcentaje ? "porcentaje" : s.formato)}
                   </text>
                 )}
               </g>
@@ -192,7 +224,16 @@ export function Cartesiana(p: Props) {
                   return (
                     <g key={i}>
                       <circle cx={centro(i)} cy={escala(v)} r={n > 60 ? 2.5 : 4} {...marca(p.interaccion, punto(s, i), texto(s, i), pista, `punto relleno ${s.clase}`)} />
-                      {verEtiquetas && !barras.length && p.series.length <= 2 && (
+                      {verPildoras ? (() => {
+                        const t = formatear(valorEn(s, i)!, s.formato);
+                        const ancho = t.length * 6 + 12;
+                        return (
+                          <g className={`pildora tinta ${s.clase}`} transform={`translate(${centro(i)},${escala(v) - 15})`}>
+                            <rect x={-ancho / 2} y={-8} width={ancho} height={16} rx={8} />
+                            <text dy="0.32em" textAnchor="middle">{t}</text>
+                          </g>
+                        );
+                      })() : verEtiquetas && !barras.length && p.series.length <= 2 && (
                         <text x={centro(i)} y={escala(v) - 9} textAnchor="middle" className="valor">{corto(valorEn(s, i)!, s.formato)}</text>
                       )}
                     </g>

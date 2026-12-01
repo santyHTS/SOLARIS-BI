@@ -36,6 +36,15 @@ public sealed class OperacionesModelo(ServicioModelos modelos, ServicioInformes 
     public async Task<object> SugerirRelacionesAsync(int id, CancellationToken ct) =>
         await modelos.SugerirRelacionesAsync(id, ct);
 
+    public async Task<object> AnalizarRelacionAsync(int id, PeticionAnalisisRelacion p, CancellationToken ct) =>
+        await modelos.AnalizarRelacionAsync(id, p, ct);
+
+    public async Task<object> MuestraTablaAsync(int id, string tabla, int filas, CancellationToken ct) =>
+        await modelos.MuestraTablaAsync(id, tabla, filas, ct);
+
+    public async Task<object> PrevisualizarUnificacionAsync(int id, PeticionUnificacion p, CancellationToken ct) =>
+        await modelos.PrevisualizarUnificacionAsync(id, p.Unificacion ?? throw new ErrorPeticionModelo("Falta la unificación."), ct);
+
     public async Task<bool> EncolarAsync(int id, string usuario)
     {
         if (await modelos.ObtenerAsync(id) is null) throw Aplicacion.Seguridad.AutorizacionEspacios.NoEncontrado();
@@ -55,15 +64,17 @@ public sealed class OperacionesModelo(ServicioModelos modelos, ServicioInformes 
             actualizacion = ejecucion is null ? null : new { estado = ejecucion.Estado, inicio = ejecucion.Inicio,
                 mensaje = restringido ? "" : ejecucion.Mensaje, origen = ejecucion.Origen },
             tablas = modelos.EstadoTablas(id, restringido),
-            relaciones = estado is null || restringido ? null : modelo.Definicion.Relaciones.Select((r, i) => new
+            // Lo que se validó en la última carga, con la relación tal como era entonces: el editor la empareja con la actual
+            // (si cambió de columnas o cardinalidad queda «sin comprobar», pero sus cifras siguen sirviendo para avisar).
+            relaciones = estado is null || restringido ? null : estado.Relaciones.Select(e => new
             {
-                r.DesdeTabla, r.DesdeColumna, r.HaciaTabla, r.HaciaColumna,
-                valida = estado.Relaciones.ElementAtOrDefault(i)?.Valida ?? false,
-                mensaje = estado.Relaciones.ElementAtOrDefault(i)?.Mensaje ?? "",
-                huerfanas = estado.Relaciones.ElementAtOrDefault(i)?.Huerfanas ?? 0
+                e.Relacion.DesdeTabla, e.Relacion.DesdeColumna, e.Relacion.HaciaTabla, e.Relacion.HaciaColumna, e.Relacion.Cardinalidad,
+                valida = e.Valida, mensaje = e.Mensaje, huerfanas = e.Huerfanas, nivel = e.Nivel, observada = e.Observada,
+                duplicadosDesde = e.DuplicadosDesde, duplicadosHacia = e.DuplicadosHacia,
+                nulosDesde = e.NulosDesde, nulosHacia = e.NulosHacia, huerfanasHacia = e.HuerfanasHacia
             })
         };
     }
 
-    private static DatosModelo Datos(EdicionModelo p) => new(p.Nombre ?? "", p.Definicion, p.IntervaloMinutos, p.Version);
+    private static DatosModelo Datos(EdicionModelo p) => new(p.Nombre ?? "", p.Definicion, p.IntervaloMinutos, p.Version, p.Renombres);
 }

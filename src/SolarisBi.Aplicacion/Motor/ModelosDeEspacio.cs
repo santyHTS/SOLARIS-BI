@@ -3,7 +3,10 @@ using SolarisBi.Aplicacion.Seguridad;
 
 namespace SolarisBi.Aplicacion.Motor;
 
-public sealed record EdicionModelo(string? Nombre, DefinicionModelo? Definicion, int? IntervaloMinutos, int? Version);
+public sealed record EdicionModelo(string? Nombre, DefinicionModelo? Definicion, int? IntervaloMinutos, int? Version,
+    List<RenombreModelo>? Renombres = null);
+public sealed record PeticionAnalisisRelacion(string DesdeTabla, string DesdeColumna, string HaciaTabla, string HaciaColumna);
+public sealed record PeticionUnificacion(UnificacionTablas Unificacion);
 public sealed record EdicionInforme(JsonElement Definicion, int Version);
 public sealed record ExpresionMedida(string Expresion, string? Nombre, DefinicionModelo? Definicion);
 public sealed record MuestraTransformacion(string Tabla, int HastaPaso, DefinicionModelo? Definicion);
@@ -29,6 +32,9 @@ public interface IOperacionesModelo
     Task<object> AnalizarMedidaAsync(int id, ExpresionMedida peticion);
     Task<object> PrevisualizarAsync(int id, MuestraTransformacion peticion, CancellationToken ct);
     Task<object> SugerirRelacionesAsync(int id, CancellationToken ct);
+    Task<object> AnalizarRelacionAsync(int id, PeticionAnalisisRelacion peticion, CancellationToken ct);
+    Task<object> MuestraTablaAsync(int id, string tabla, int filas, CancellationToken ct);
+    Task<object> PrevisualizarUnificacionAsync(int id, PeticionUnificacion peticion, CancellationToken ct);
 }
 
 public sealed class ModelosDeEspacio(IOperacionesModelo datos, AutorizacionEspacios permisos, IUsuarioActual usuario)
@@ -119,6 +125,27 @@ public sealed class ModelosDeEspacio(IOperacionesModelo datos, AutorizacionEspac
     {
         await ExigirAsync(id, AccionEspacio.Leer, ct);
         return await datos.SugerirRelacionesAsync(id, ct);
+    }
+
+    /// <summary>Cardinalidad observada en los datos cargados, valores repetidos, vacíos y sin correspondencia de dos columnas.</summary>
+    public async Task<object> AnalizarRelacionAsync(int id, PeticionAnalisisRelacion peticion, CancellationToken ct)
+    {
+        await ExigirAsync(id, AccionEspacio.Leer, ct);
+        return await datos.AnalizarRelacionAsync(id, peticion, ct);
+    }
+
+    /// <summary>Primeras filas de una tabla ya cargada (con la seguridad por filas aplicada si la hay).</summary>
+    public async Task<object> MuestraTablaAsync(int id, string tabla, int filas, CancellationToken ct)
+    {
+        await ExigirAsync(id, AccionEspacio.Leer, ct);
+        return await datos.MuestraTablaAsync(id, tabla, filas, ct);
+    }
+
+    /// <summary>Cómo quedaría una tabla unificada, sin crearla ni tocar las tablas de origen.</summary>
+    public async Task<object> PrevisualizarUnificacionAsync(int id, PeticionUnificacion peticion, CancellationToken ct)
+    {
+        await ExigirAsync(id, AccionEspacio.Leer, ct);
+        return await datos.PrevisualizarUnificacionAsync(id, peticion, ct);
     }
 
     private async Task<object?> LeerAsync(int id, CancellationToken ct, Func<int, Task<object?>> consultar)

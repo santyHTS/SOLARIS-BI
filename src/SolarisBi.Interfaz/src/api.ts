@@ -89,24 +89,42 @@ async function subir(archivo: File): Promise<{ nombre: string; bytes: number }> 
 
 // ---------- Modelos ----------
 export type Paso = { tipo: string } & Record<string, unknown>;
+export type TipoUnificacion = "interna" | "izquierda" | "derecha" | "completa" | "anexar";
+/** Tabla hecha con otras dos del modelo: combinación por columnas clave o filas anexadas. Las de origen no cambian. */
+export type UnificacionTablas = {
+  tipo: TipoUnificacion; principal: string; secundaria: string;
+  claves: { izquierda: string; derecha: string }[];
+  /** Columnas del resultado que se conservan; vacío o null = todas. */
+  columnas?: string[] | null;
+  creada?: string | null;
+};
 export type TablaModelo = {
   nombre: string;
   origen?: { conexionId: number; esquema: string; nombre: string } | null;
   calendario?: { tabla: string; columna: string } | null;
+  unificacion?: UnificacionTablas | null;
   pasos: Paso[];
   /** Dónde está en el diagrama de relaciones. */
   posicion?: { x: number; y: number } | null;
+  descripcion?: string | null;
+  descripcionColumnas?: Record<string, string> | null;
 };
+/** Un cambio de nombre hecho en el editor; al guardar se aplica también a los datos ya cargados. */
+export type RenombreModelo = { tipo: "tabla" | "columna"; tabla: string; de: string; a: string };
 export type Relacion = {
   desdeTabla: string; desdeColumna: string; haciaTabla: string; haciaColumna: string;
   cardinalidad: string; direccion: string; activa: boolean;
 };
 export type Medida = { nombre: string; expresion: string; formato: string; carpeta?: string | null; descripcion?: string | null };
 export type Jerarquia = { nombre: string; niveles: string[] };
-export type DefinicionModelo = { tablas: TablaModelo[]; relaciones: Relacion[]; medidas: Medida[]; jerarquias: Jerarquia[] };
+/** Parámetro numérico: un valor que se elige en el informe con un deslizador. Las medidas lo usan como [Nombre]. */
+export type Parametro = { nombre: string; minimo: number; maximo: number; paso: number; valor: number; formato: string };
+export type DefinicionModelo = { tablas: TablaModelo[]; relaciones: Relacion[]; medidas: Medida[]; jerarquias: Jerarquia[]; parametros?: Parametro[] };
 export type ModeloResumen = {
   id: number; nombre: string; version: number; intervaloMinutos: number; actualizado: string;
   ultimaActualizacion?: string | null; ultimoEstado: string; ultimoMensaje: string; cargado: boolean; tablas: number; medidas: number;
+  /** Con qué acceso lo abre quien mira: Propietario (del espacio), Editor o Lector. */
+  rol: RolEspacio;
 };
 export type ModeloCompleto = { id: number; nombre: string; version: number; intervaloMinutos: number; definicion: DefinicionModelo };
 export type ColumnaCatalogo = { nombre: string; tipo: string };
@@ -120,7 +138,34 @@ export type EstadoActualizacion = {
   cargado: boolean; cargadoEn?: string | null;
   actualizacion?: { estado: string; inicio: string; mensaje: string; origen: string } | null;
   tablas?: { nombre: string; filas: number; truncada: boolean; milisegundos: number; avisos: string[] }[] | null;
-  relaciones?: { desdeTabla: string; desdeColumna: string; haciaTabla: string; haciaColumna: string; valida: boolean; mensaje: string; huerfanas: number }[] | null;
+  relaciones?: EstadoRelacionCargada[] | null;
+};
+/** Lo que dijo la última carga de una relación (solo de las que no han cambiado desde entonces). */
+export type EstadoRelacionCargada = {
+  desdeTabla: string; desdeColumna: string; haciaTabla: string; haciaColumna: string; cardinalidad?: string;
+  valida: boolean; mensaje: string; huerfanas: number;
+  nivel?: "ok" | "aviso" | "error"; observada?: Observada;
+  duplicadosDesde?: number; duplicadosHacia?: number; nulosDesde?: number; nulosHacia?: number; huerfanasHacia?: number;
+};
+export type Observada = "uno-uno" | "muchos-uno" | "uno-muchos" | "muchos-muchos" | "indeterminada";
+export type PerfilColumna = {
+  tabla: string; columna: string; tipo: string; filas: number; nulos: number; distintos: number;
+  duplicados: number; valoresRepetidos: number; unica: boolean; repetidos: { valor: string | null; veces: number }[];
+};
+export type RelacionPropuesta = { desdeTabla: string; desdeColumna: string; haciaTabla: string; haciaColumna: string; cardinalidad: string; motivo: string };
+export type AnalisisRelacion = {
+  desde: PerfilColumna | null; hacia: PerfilColumna | null; tiposCompatibles: boolean;
+  valoresComunes: number; desdeSinCorrespondencia: number; haciaSinCorrespondencia: number; ejemplosSinCorrespondencia: string[];
+  observada: Observada; certeza: "alta" | "parcial" | "ninguna";
+  admiteMuchosUno: boolean; admiteUnoMuchos: boolean; admiteUnoUno: boolean; admiteMuchosMuchos: boolean;
+  recomendada: RelacionPropuesta | null; nivel: "ok" | "aviso" | "error"; mensajes: string[];
+};
+export type MuestraTabla = { columnas: ColumnaCatalogo[]; filas: unknown[][]; total: number; truncada: boolean; procedencia?: Record<string, string> | null };
+export type VistaUnificacion = {
+  columnas: ColumnaCatalogo[]; procedencia: Record<string, string>; filas: unknown[][]; total: number;
+  filasPrincipal: number; filasSecundaria: number; coincidentes: number; principalSinCoincidencia: number; secundariaSinCoincidencia: number;
+  clavesRepetidasPrincipal: number; clavesRepetidasSecundaria: number; filasExtra: number; nulos: Record<string, number>;
+  milisegundos: number; nivel: "ok" | "aviso" | "error"; avisos: string[];
 };
 export type RegistroActualizacion = { id: number; inicio: string; fin?: string | null; estado: string; mensaje: string; filas: number; origen: string; usuario: string };
 export type FiltroConsulta = { campo: string; operador: string; valores: string[] };
@@ -129,6 +174,8 @@ export type ConsultaModelo = {
   filtros: FiltroConsulta[]; orden: { campo: string; descendente: boolean }[];
   calculosRapidos: { medida: string; tipo: string; ventana?: number; alias?: string }[];
   limite: number; totalGeneral: boolean;
+  /** Valor elegido en el informe para cada parámetro (los que falten toman su valor inicial). */
+  parametros?: Record<string, number>;
 };
 export type ResultadoConsulta = {
   columnas: { nombre: string; tipo: string; rol: string }[]; filas: unknown[][]; truncado: boolean;
@@ -223,6 +270,9 @@ export type RolEspacio = "Propietario" | "Editor" | "Lector";
 export type Espacio = { id: number; nombre: string; descripcion: string; rol: RolEspacio };
 export type MiembroEspacio = { usuarioId: number; cuenta: string; rol: RolEspacio };
 export type OrigenCompartido = { id: number; etiqueta: string; compartido: boolean };
+/** Una persona con acceso a un informe. «fijo»: propietario del espacio, lo puede todo y no se cambia aquí. */
+export type AccesoVista = { usuarioId: number; cuenta: string; nombre: string; rol: RolEspacio; fijo: boolean };
+export type CuentaVista = { cuenta: string; nombre: string };
 export type DatosReglaFilas = { tabla: string; expresion: string; rol: RolEspacio | null; usuarioId: number | null; usuarios: number[]; activa: boolean };
 export type ReglaFilas = DatosReglaFilas & { id: number };
 
@@ -238,6 +288,11 @@ export const api = {
   origenesCompartidos: (id: number) => llamar<OrigenCompartido[]>(`/espacios/${id}/origenes`),
   compartirOrigen: (espacio: number, origen: number, compartir: boolean) =>
     llamar<void>(`/espacios/${espacio}/origenes/${origen}`, "PUT", { compartir }),
+  accesos: (id: number) => llamar<AccesoVista[]>(`/modelos/${id}/accesos`),
+  /** Da o cambia el acceso (Editor o Lector) a este informe; con null lo quita. */
+  guardarAcceso: (id: number, cuenta: string, rol: RolEspacio | null) => llamar<void>(`/modelos/${id}/accesos`, "PUT", { cuenta, rol }),
+  cuentasAcceso: (id: number, buscar: string) => llamar<CuentaVista[]>(`/modelos/${id}/accesos/cuentas?buscar=${encodeURIComponent(buscar)}`),
+  miAcceso: (id: number) => llamar<{ rol: RolEspacio }>(`/modelos/${id}/mi-acceso`),
   reglasFilas: (id: number) => llamar<ReglaFilas[]>(`/modelos/${id}/reglas-filas`),
   guardarReglaFilas: (id: number, regla: DatosReglaFilas, idRegla?: number) =>
     llamar<ReglaFilas>(`/modelos/${id}/reglas-filas${idRegla ? "/" + idRegla : ""}`, idRegla ? "PUT" : "POST", regla),
@@ -261,8 +316,13 @@ export const api = {
   modelos: () => llamar<ModeloResumen[]>("/modelos"),
   crearModelo: (nombre: string) => llamar<ModeloCompleto>("/modelos", "POST", { nombre }),
   modelo: (id: number) => llamar<ModeloCompleto>(`/modelos/${id}`),
-  guardarModelo: (id: number, d: { nombre: string; definicion: DefinicionModelo; intervaloMinutos: number; version: number }) =>
+  guardarModelo: (id: number, d: { nombre: string; definicion: DefinicionModelo; intervaloMinutos: number; version: number; renombres?: RenombreModelo[] }) =>
     llamar<ModeloCompleto>(`/modelos/${id}`, "PUT", d),
+  analizarRelacion: (id: number, r: { desdeTabla: string; desdeColumna: string; haciaTabla: string; haciaColumna: string }) =>
+    llamar<AnalisisRelacion>(`/modelos/${id}/relaciones/analizar`, "POST", r),
+  muestraTabla: (id: number, tabla: string, filas = 50) => llamar<MuestraTabla>(`/modelos/${id}/muestra?${q({ tabla, filas })}`),
+  previsualizarUnificacion: (id: number, unificacion: UnificacionTablas) =>
+    llamar<VistaUnificacion>(`/modelos/${id}/unificaciones/vista-previa`, "POST", { unificacion }),
   borrarModelo: (id: number) => llamar<void>(`/modelos/${id}`, "DELETE"),
   actualizarModelo,
   estadoModelo: (id: number) => llamar<EstadoActualizacion>(`/modelos/${id}/estado`),

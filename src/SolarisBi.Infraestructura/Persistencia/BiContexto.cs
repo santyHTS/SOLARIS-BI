@@ -9,9 +9,9 @@ public class BiContexto : DbContext
     private readonly IUsuarioActual? _usuario;
     public BiContexto(DbContextOptions<BiContexto> opciones, IUsuarioActual? usuario = null) : base(opciones) => _usuario = usuario;
 
-    private int? UsuarioId => _usuario?.Id;
+    internal int? UsuarioId => _usuario?.Id;
     private bool SinSolicitud => UsuarioId == null;
-    private bool Administrador => _usuario?.RolGlobal == RolUsuario.Administrador;
+    internal bool Administrador => _usuario?.RolGlobal == RolUsuario.Administrador;
     public int EspacioActivo => _usuario?.EspacioActivo ?? Espacio.General;
 
     public DbSet<Espacio> Espacios => Set<Espacio>();
@@ -19,6 +19,7 @@ public class BiContexto : DbContext
     public DbSet<OrigenCompartido> OrigenesCompartidos => Set<OrigenCompartido>();
     public DbSet<ReglaFilas> ReglasFilas => Set<ReglaFilas>();
     public DbSet<AtributoUsuario> AtributosUsuario => Set<AtributoUsuario>();
+    public DbSet<AccesoModelo> AccesosModelo => Set<AccesoModelo>();
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Conexion> Conexiones => Set<Conexion>();
@@ -60,6 +61,8 @@ public class BiContexto : DbContext
         b.Entity<MiembroEspacio>().HasKey(m => new { m.EspacioId, m.UsuarioId });
         b.Entity<OrigenCompartido>().HasKey(m => new { m.EspacioId, m.ConexionId });
         b.Entity<AtributoUsuario>().HasKey(a => new { a.UsuarioId, a.Clave });
+        b.Entity<AccesoModelo>().HasKey(a => new { a.ModeloId, a.UsuarioId });
+        b.Entity<AccesoModelo>().HasIndex(a => a.UsuarioId);
         b.Entity<ReglaFilas>().HasIndex(r => r.ModeloId);
         b.Entity<ReglaFilas>().Property(r => r.Usuarios).HasColumnName("UsuariosJson").HasConversion(
             usuarios => System.Text.Json.JsonSerializer.Serialize(usuarios, (System.Text.Json.JsonSerializerOptions?)null),
@@ -73,9 +76,12 @@ public class BiContexto : DbContext
         b.Entity<ModeloDatos>().HasIndex(r => r.EspacioId);
         b.Entity<Conexion>().HasIndex(r => r.EspacioId);
 
+        // Un modelo lo ven los propietarios del espacio y quien tenga un acceso a ese modelo (Editor o Lector).
+        // Al filtrar aquí, también quedan fuera su informe, su módulo del portal y su historial.
         b.Entity<ModeloDatos>().HasQueryFilter(r => SinSolicitud ||
             r.EspacioId == EspacioActivo && Espacios.Any(e => e.Id == r.EspacioId && !e.Archivado) &&
-            (Administrador || Miembros.Any(m => m.EspacioId == r.EspacioId && m.UsuarioId == UsuarioId)));
+            (Administrador || Miembros.Any(m => m.EspacioId == r.EspacioId && m.UsuarioId == UsuarioId &&
+                (m.Rol == RolEspacio.Propietario || AccesosModelo.Any(a => a.ModeloId == r.Id && a.UsuarioId == UsuarioId)))));
         b.Entity<Tablero>().HasQueryFilter(r => SinSolicitud ||
             r.EspacioId == EspacioActivo && Espacios.Any(e => e.Id == r.EspacioId && !e.Archivado) &&
             (Administrador || Miembros.Any(m => m.EspacioId == r.EspacioId && m.UsuarioId == UsuarioId)));

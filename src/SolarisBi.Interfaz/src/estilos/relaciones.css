@@ -1,0 +1,42 @@
+/* Piezas comunes de las vistas del modelo: indicadores de estado, mensajes, tabla de datos y edición de nombres. Solo tokens del tema. */
+
+/* Indicadores: color + icono + texto. Las clases de nivel llevan prefijo: «.aviso» ya es la caja de avisos de la aplicación. */
+.pastilla-estado { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 3px; border: 1px solid var(--estado); border-radius: 999px; background: var(--estado-fondo); color: var(--s-texto); font-size: 11.5px; font-weight: 600; line-height: 1.5; vertical-align: middle; white-space: nowrap;
+  --estado: var(--s-borde-fuerte); --estado-fondo: var(--s-fondo-2); }
+.pastilla-estado i { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--estado); color: var(--s-superficie); font-size: 9.5px; font-style: normal; font-weight: 800; }
+.pastilla-estado.compacto { padding: 0; border: 0; background: none; }
+.pastilla-estado.nivel-ok { --estado: var(--s-exito); --estado-fondo: var(--s-exito-fondo); }
+.pastilla-estado.nivel-aviso { --estado: var(--s-aviso); --estado-fondo: var(--s-aviso-fondo); }
+.pastilla-estado.nivel-aviso i { color: var(--s-texto); }
+.pastilla-estado.nivel-error { --estado: var(--s-error); --estado-fondo: var(--s-error-fondo); }
+.pastilla-estado.nivel-neutro { --estado: var(--s-texto-tenue, var(--s-texto-suave)); --estado-fondo: var(--s-fondo-2); }
+.pastilla-estado.nivel-neutro i { background: var(--s-superficie); color: var(--estado); border: 1.5px solid var(--estado); }
+
+.mensaje-diagnostico { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 7px 10px; border: 1px solid var(--s-borde); border-left: 4px solid var(--estado); border-radius: var(--radio-sm); background: var(--estado-fondo); font-size: 12.5px;
+  --estado: var(--s-borde-fuerte); --estado-fondo: var(--s-superficie-2); }
+.mensaje-diagnostico.nivel-ok { --estado: var(--s-exito); --estado-fondo: var(--s-exito-fondo); }
+.mensaje-diagnostico.nivel-aviso { --estado: var(--s-aviso); --estado-fondo: var(--s-aviso-fondo); }
+.mensaje-diagnostico.nivel-error { --estado: var(--s-error); --estado-fondo: var(--s-error-fondo); }
+.mensaje-diagnostico.nivel-neutro { --estado: var(--s-texto-tenue, var(--s-texto-suave)); --estado-fondo: var(--s-fondo-2); }
+
+/* Filas de una tabla */
+.tabla-datos { max-height: 260px; overflow: auto; border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.tabla-datos.grande { max-height: calc(100vh - 230px); min-height: 200px; }
+.tabla-datos table { margin: 0; font-size: 12px; }
+.tabla-datos th { position: sticky; top: 0; z-index: 1; padding: 0; }
+.tabla-datos th.resaltada, .tabla-datos td.resaltada { background: var(--s-acento-sutil); box-shadow: inset 2px 0 0 var(--s-acento), inset -2px 0 0 var(--s-acento); }
+.tabla-datos td { white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.cab-columna { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; width: 100%; padding: 5px 8px; font: inherit; font-weight: 700; text-align: left; cursor: pointer; background: none; color: inherit; border: 0; }
+.cab-columna .tipo { font-size: 10.5px; font-weight: 400; opacity: .8; }
+.cab-columna:focus-visible { outline: 2px solid var(--s-foco-ext); outline-offset: -2px; }
+
+/* Edición de nombres en su sitio */
+.edicion-nombre { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.edicion-nombre input { min-width: 120px; padding: 3px 6px; font: inherit; border: 1.5px solid var(--s-acento); border-radius: 4px; background: var(--s-superficie); color: var(--s-texto); }
+.edicion-nombre input[aria-invalid="true"] { border-color: var(--s-error); }
+.edicion-error { color: var(--s-error); font-size: 11.5px; font-weight: 600; }
+.enlace { padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--s-borde-fuerte); cursor: pointer; background: none; border: 0; }
+.enlace:hover { text-decoration-color: var(--s-acento); }
+.fila-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rotulo { font-weight: 600; font-size: 12px; color: var(--s-texto-suave); }
+.derecha { margin-left: auto; }

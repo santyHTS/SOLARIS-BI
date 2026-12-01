@@ -17,6 +17,7 @@ const VISUALES: Record<TipoVisual, ReactNode> = {
   circular: <><circle className="r" cx="12" cy="12" r="9" /><path className="ra" d="M12 12V3a9 9 0 0 1 8.5 12z" /></>,
   dispersion: <><path className="t" d="M3 3v18h18" /><circle className="r" cx="8" cy="15" r="1.8" /><circle className="ra" cx="12" cy="9" r="2.4" /><circle className="r" cx="17" cy="13" r="1.8" /><circle className="ra" cx="18" cy="6" r="1.5" /></>,
   medidor: <><path className="t gr" d="M4 17a8 8 0 0 1 16 0" /><path className="a gr" d="M4 17a8 8 0 0 1 11-7.4" /><path className="t" d="M12 17l3-5" /></>,
+  anillos: <><circle className="t" cx="7" cy="12" r="4.5" /><path className="a gr" d="M7 7.5a4.5 4.5 0 0 1 4.5 4.5" /><circle className="t" cx="17" cy="12" r="4.5" /><path className="a gr" d="M17 7.5a4.5 4.5 0 1 1-4.5 4.5" /></>,
   treemap: <><rect className="ra" x="3" y="4" width="10" height="16" /><rect className="r" x="14" y="4" width="7" height="9" /><rect className="r" x="14" y="14" width="3.5" height="6" /><rect className="ra" x="18.5" y="14" width="2.5" height="6" /></>,
   embudo: <><rect className="ra" x="3" y="4" width="18" height="4" /><rect className="r" x="6" y="10" width="12" height="4" /><rect className="ra" x="9" y="16" width="6" height="4" /></>,
   cascada: <><path className="t" d="M3 21h18" /><rect className="ra" x="4" y="13" width="3.5" height="7" /><rect className="r" x="8.7" y="8" width="3.5" height="5" /><rect className="r" x="13.4" y="5" width="3.5" height="3" /><rect className="ra" x="18" y="5" width="3" height="15" /></>,
@@ -72,6 +73,33 @@ const UI = {
   medida: <path className="a gr" d="M18 6V4H6l7 8-7 8h12v-2" />,
   organizar: <><rect className="t" x="3" y="4" width="8" height="7" /><rect className="t" x="13" y="4" width="8" height="7" /><rect className="ra" x="3" y="13" width="18" height="7" /></>,
   filtro: <path className="t" d="M4 5h16l-6 7.500V19l-4-2v-4.500z" />,
+  // Modo del informe: editarlo o verlo como quedará publicado.
+  lapiz: <><path className="t" d="M4 20l1-4L16 5l3 3L8 19z" /><path className="a gr" d="M14 7l3 3" /></>,
+  ojo: <><path className="t" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle className="a" cx="12" cy="12" r="2.8" /></>,
+  // Barra lateral del modelo: informe, tablas, relaciones y medidas.
+  // Con los mismos tonos que la calculadora de medidas (azul, verde azulado y el naranja de SOLARIS).
+  vistaInforme: <>
+    <rect className="casilla-a" x="6.5" y="11" width="3.4" height="7.5" rx=".8" /><rect className="casilla-c" x="11.3" y="6" width="3.4" height="12.5" rx=".8" />
+    <rect className="casilla-b" x="16.1" y="13" width="3.4" height="5.5" rx=".8" /><path className="t" d="M4 3.5V20h16.5" />
+  </>,
+  vistaTablas: <>
+    <rect className="casilla-a" x="3.5" y="4" width="17" height="5" rx="1" /><rect className="casilla-b suave" x="3.5" y="9" width="6" height="11" />
+    <rect className="t" x="3.5" y="4" width="17" height="16" rx="1" /><path className="t" d="M3.5 9h17M3.5 14.5h17M9.5 9v11M15 9v11" />
+  </>,
+  vistaModelo: <>
+    <path className="t" d="M10 6h2v12h-2M12 12h2" />
+    <rect className="casilla-a" x="3" y="3" width="7" height="6" rx="1.2" /><rect className="casilla-c" x="14" y="9" width="7" height="6" rx="1.2" />
+    <rect className="casilla-b" x="3" y="15" width="7" height="6" rx="1.2" />
+  </>,
+  // Calculadora: un círculo con + − × ÷ en cuatro casillas.
+  vistaMedidas: <>
+    <circle className="t" cx="12" cy="12" r="10.3" />
+    <rect className="casilla-a" x="6.2" y="6.2" width="5.2" height="5.2" rx="1.2" /><rect className="casilla-b" x="12.6" y="6.2" width="5.2" height="5.2" rx="1.2" />
+    <rect className="casilla-b" x="6.2" y="12.6" width="5.2" height="5.2" rx="1.2" /><rect className="casilla-a" x="12.6" y="12.6" width="5.2" height="5.2" rx="1.2" />
+    <path className="signo" d="M8.8 7.6v2.4M7.6 8.8h2.4M14 8.8h2.4M7.95 14.25l1.7 1.7M9.65 14.25l-1.7 1.7M14.1 15.2h2.2" />
+    <circle className="punto" cx="15.2" cy="13.75" r=".62" /><circle className="punto" cx="15.2" cy="16.65" r=".62" />
+  </>,
 };
 
-export const Icono = ({ n, tam = 16 }: { n: keyof typeof UI; tam?: number }) => <Svg tam={tam}>{UI[n]}</Svg>;
+export type NombreIcono = keyof typeof UI;
+export const Icono = ({ n, tam = 16 }: { n: NombreIcono; tam?: number }) => <Svg tam={tam}>{UI[n]}</Svg>;

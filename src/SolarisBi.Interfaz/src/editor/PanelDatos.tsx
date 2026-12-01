@@ -35,7 +35,7 @@ export function PanelDatos({ def, catalogo, elementos, seleccionado, alElegir, a
     <aside className="panel-lateral panel-datos" aria-label="Datos">
       <header className="panel-cab">
         <h2>Datos</h2>
-        <button type="button" className="btn compacto" aria-label="Plegar el panel de datos" onClick={plegar}>»</button>
+        <button type="button" className="btn compacto" aria-label="Plegar el panel de datos" onClick={plegar}>«</button>
       </header>
       <div className="panel-cuerpo">
         {alObtenerDatos && <button type="button" className="btn principal boton-icono" onClick={alObtenerDatos}><Icono n="datos" /> Obtener datos</button>}

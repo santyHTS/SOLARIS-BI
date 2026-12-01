@@ -164,6 +164,58 @@ public class MotorPruebas : IDisposable
     }
 
     [Fact]
+    public async Task Las_formulas_en_espanol_dan_lo_mismo_y_dividir_entre_cero_queda_vacio()
+    {
+        var def = Modelo();
+        def.Medidas.Add(new Medida { Nombre = "Media por operación", Expresion = "suma(Ventas[importe]) / filas(Ventas)" });
+        def.Medidas.Add(new Medida { Nombre = "Norte en español", Expresion = "Suma(Ventas[importe], Agentes[equipo] = \"Norte\")" });
+        def.Medidas.Add(new Medida { Nombre = "Entre cero", Expresion = "suma(Ventas[importe]) / 0" });
+        def.Medidas.Add(new Medida { Nombre = "Grande", Expresion = "si([Importe] > 500 y [Operaciones] >= 7, verdadero, falso)" });
+        def.Medidas.Add(new Medida { Nombre = "Mínimo con tilde", Expresion = "MÍNIMO(Ventas[importe])" });
+        def.Medidas.Add(new Medida { Nombre = "Equipos", Expresion = "calcular([Importe], Agentes[equipo] en {\"Norte\", \"Sur\"}, sin_filtrar(Calendario))" });
+        var r = await Q(def, C(Array.Empty<string>(), new[] { "Media por operación", "Norte en español", "Entre cero", "Grande", "Mínimo con tilde", "Equipos" }));
+        Assert.Equal(970.0 / 7, N(r.Filas[0][0]), 6);
+        Assert.Equal(700, N(r.Filas[0][1]), 6);
+        Assert.Null(r.Filas[0][2]);
+        Assert.True((bool)r.Filas[0][3]!);
+        Assert.Equal(50, N(r.Filas[0][4]), 6);
+        Assert.Equal(900, N(r.Filas[0][5]), 6);
+        var e = Assert.Throws<ErrorModelo>(() => new ConstructorConsultas(def, null).Validar("sumar(Ventas[importe])"));
+        Assert.Contains("sumar", e.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Un_parametro_vale_en_una_medida_y_en_una_condicion_con_lo_elegido_dentro_de_su_intervalo()
+    {
+        var def = Modelo();
+        def.Parametros.Add(new Parametro { Nombre = "Factor", Minimo = 0, Maximo = 2, Paso = 0.5, Valor = 1 });
+        def.Parametros.Add(new Parametro { Nombre = "Corte", Minimo = 0, Maximo = 500, Paso = 10, Valor = 100 });
+        def.Medidas.Add(new Medida { Nombre = "Importe ajustado", Expresion = "[Importe] * [Factor]" });
+        def.Medidas.Add(new Medida { Nombre = "Importe grande", Expresion = "CALCULATE(SUM(Ventas[importe]), Ventas[importe] > [Corte])" });
+        var medidas = new[] { "Importe ajustado", "Importe grande" };
+
+        // Sin elegir nada: los valores iniciales (×1 y más de 100: 250 + 120 + 300).
+        var inicial = await Q(def, C(Array.Empty<string>(), medidas));
+        Assert.Equal(970, N(inicial.Filas[0][0]), 6);
+        Assert.Equal(670, N(inicial.Filas[0][1]), 6);
+
+        // Lo elegido en el informe (×2 y más de 200: 250 + 300).
+        var q = C(Array.Empty<string>(), medidas);
+        q.Parametros = new() { ["factor"] = 2, ["Corte"] = 200 };
+        var elegido = await Q(def, q);
+        Assert.Equal(1940, N(elegido.Filas[0][0]), 6);
+        Assert.Equal(550, N(elegido.Filas[0][1]), 6);
+
+        // Fuera del intervalo se queda en el borde (×2 como máximo).
+        q.Parametros = new() { ["Factor"] = 50 };
+        Assert.Equal(1940, N((await Q(def, q)).Filas[0][0]), 6);
+
+        // Sin datos se comprueba que el parámetro existe.
+        new ConstructorConsultas(def, null).Validar("[Factor] * 2");
+        Assert.Throws<ErrorModelo>(() => new ConstructorConsultas(def, null).Validar("[Desconocido] * 2"));
+    }
+
+    [Fact]
     public async Task Importe_por_equipo_incluye_la_venta_sin_agente_y_suma_970()
     {
         var r = await Q(Modelo(), C(new[] { "Agentes[equipo]" }, new[] { "Importe" }));
@@ -403,13 +455,16 @@ public class MotorPruebas : IDisposable
     }
 
     [Fact]
-    public async Task Muchos_a_muchos_no_se_admite_y_lo_dice()
+    public async Task Muchos_a_muchos_se_guarda_con_aviso_no_filtra_y_lo_dice()
     {
         var def = Modelo();
         def.Relaciones[0].Cardinalidad = "muchos-muchos";
         var inf = await _m.CargarAsync(1, def, new ResolvedorMemoria(Datos()), default);
-        Assert.False(inf.Relaciones[0].Valida);
+        Assert.True(inf.Relaciones[0].Valida);
+        Assert.Equal("aviso", inf.Relaciones[0].Nivel);
         Assert.Contains("tabla puente", inf.Relaciones[0].Mensaje);
+        // Agentes[agente_id] es única: el aviso propone la cardinalidad que sí filtra.
+        Assert.Contains("uno a muchos", inf.Relaciones[0].Mensaje);
     }
 
     [Fact]

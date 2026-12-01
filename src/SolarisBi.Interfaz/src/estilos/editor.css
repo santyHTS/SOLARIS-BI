@@ -44,7 +44,6 @@
 
 .panel-lateral { flex: none; position: sticky; top: var(--bajo-cabecera); max-height: calc(100vh - var(--bajo-cabecera) - 10px); display: flex; flex-direction: column; min-width: 0; background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-1); }
 .panel-config { width: 304px; }
-.panel-filtros-lateral { width: 216px; }
 .panel-datos { width: 222px; }
 .panel-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--s-borde); }
 .panel-cab h2 { margin: 0; font-size: 13px; }
@@ -58,6 +57,37 @@
 .franja-flecha { font-size: 20px; line-height: 1; color: var(--s-texto-suave); }
 .franja-texto { display: flex; gap: 10px; align-items: center; writing-mode: vertical-rl; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
 .franja-aviso { width: 8px; height: 8px; border-radius: 50%; background: var(--s-acento); }
+/* Los filtros se separan por grupos (una raya cuando cambia la tabla), no uno a uno. */
+.panel-filtros .visual { border-top: 0; padding-top: 0; }
+.separador-filtros { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--s-borde); }
+.mas-filtros summary { padding: 6px 0; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; list-style: none; cursor: pointer; color: var(--s-texto-suave); }
+.mas-filtros summary::-webkit-details-marker { display: none; }
+.mas-filtros summary::before { content: "›"; display: inline-block; width: 12px; font-size: 14px; transition: transform 160ms var(--curva); }
+.mas-filtros[open] summary::before { transform: rotate(90deg); }
+.mas-filtros summary:hover { color: var(--s-texto); }
+.mas-filtros-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 4px; }
+.boton-plegar { display: grid; place-items: center; width: 28px; min-height: 28px; height: 28px; padding: 0; font-size: 15px; line-height: 1; }
+
+/* ===== El informe: la tarjeta «Filtros» a la izquierda del lienzo (en el editor y publicado); publicado, las páginas arriba ===== */
+.informe-publicado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.informe-cuerpo { display: flex; gap: 16px; align-items: flex-start; }
+.informe-lienzo-columna { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
+/* En el editor la barra de herramientas también se queda fija: la tarjeta se para debajo de ella. */
+.informe-centro .tarjeta-filtros { top: calc(var(--bajo-cabecera) + 52px); max-height: calc(100vh - var(--bajo-cabecera) - 64px); }
+.tarjeta-filtros { flex: none; position: sticky; top: calc(var(--bajo-cabecera) + 6px); display: flex; flex-direction: column; width: 232px;
+  max-height: calc(100vh - var(--bajo-cabecera) - 18px); background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio); box-shadow: var(--s-sombra-1); }
+.tarjeta-filtros .panel-cab { padding: 14px 14px 6px; border-bottom: 0; }
+.tarjeta-filtros .panel-cab h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.tarjeta-filtros .panel-cuerpo { gap: 10px; padding: 4px 14px 14px; }
+.tarjeta-filtros .visual-cab h3 { font-size: 11.5px; font-weight: 500; }
+.tarjeta-filtros .desplegable-boton, .tarjeta-filtros .rango-fechas input { background: var(--s-superficie); border-color: var(--s-borde-fuerte); }
+.tarjeta-filtros .rango-fechas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tarjeta-filtros .rango-fechas input { padding: .4rem .3rem; font-size: 11.5px; }
+.tarjeta-filtros .filtros-pie { border-top: 0; padding-top: 4px; }
+.informe-publicado .paginas { padding: 6px 10px; }
+/* «Presentar»: el informe a pantalla completa, sin la cabecera de la aplicación. */
+.presentacion:fullscreen { --bajo-cabecera: 0px; overflow: auto; padding: 18px 22px; background: var(--s-fondo); }
+.cinta-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===== Panel de datos ===== */
 .panel-buscar, .navegador-lista > input { width: 100%; padding: .4rem .55rem; font: inherit; font-size: 12.5px; background: var(--s-fondo-2); color: var(--s-texto); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); }
@@ -200,10 +230,12 @@ dialog.asistente::backdrop { background: var(--s-velo); }
   .franja, .franja + .franja { position: static; flex-direction: row; justify-content: center; width: auto; height: auto; min-height: 0; margin: 0; padding: 8px; border-radius: var(--radio-sm); }
   .franja-texto { writing-mode: horizontal-tb; font-size: 12.5px; }
   .franja-flecha { font-size: 16px; }
-  /* Los paneles quedan encima de la página, en este orden. */
-  .informe > .panel-config, .informe > .franja-izquierda { order: -3; }
-  .informe > .panel-datos { order: -2; }
-  .informe > .panel-filtros-lateral, .informe > .franja-derecha { order: -1; }
+}
+@media (max-width: 900px) {
+  .informe-cuerpo { flex-direction: column; align-items: stretch; }
+  .tarjeta-filtros { position: static; width: auto; max-height: none; }
+  .informe-cuerpo > .franja { position: static; flex-direction: row; justify-content: center; width: auto; height: auto; min-height: 0; padding: 8px; border-radius: var(--radio-sm); }
+  .informe-cuerpo > .franja .franja-texto { writing-mode: horizontal-tb; font-size: 12.5px; }
 }
 @media (max-width: 760px) {
   .informe-lienzo { min-height: 0; }

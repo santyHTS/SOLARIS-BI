@@ -48,6 +48,8 @@ public sealed class CompiladorFila
                 return b.Op switch
                 {
                     "&" => $"(CAST({l} AS VARCHAR) || CAST({r} AS VARCHAR))",
+                    // Dividir entre 0 (o entre vacío) no da error: el resultado queda vacío, igual que con dividir().
+                    "/" => $"(CASE WHEN ({r}) IS NULL OR ({r}) = 0 THEN NULL ELSE (CAST({l} AS DOUBLE) / {r}) END)",
                     "AND" or "OR" => $"({l} {b.Op} {r})",
                     _ => $"({l} {b.Op} {r})"
                 };
@@ -60,13 +62,15 @@ public sealed class CompiladorFila
     string Funcion(Llamada c)
     {
         string A(int i) => Compilar(c.Args[i]);
-        void Exacto(int n) { if (c.Args.Count != n) throw new ErrorModelo($"{c.Nombre} necesita {n} argumento(s).", c.Pos); }
-        void Entre(int min, int max) { if (c.Args.Count < min || c.Args.Count > max) throw new ErrorModelo($"{c.Nombre} necesita entre {min} y {max} argumentos.", c.Pos); }
+        var es = FuncionesEspanol.Espanol(c.Nombre);
+        void Exacto(int n) { if (c.Args.Count != n) throw new ErrorModelo($"{es}() necesita {n} argumento{(n == 1 ? "" : "s")}.", c.Pos); }
+        void Entre(int min, int max) { if (c.Args.Count < min || c.Args.Count > max) throw new ErrorModelo($"{es}() necesita entre {min} y {max} argumentos.", c.Pos); }
         string Unidad(int i)
         {
-            if (c.Args[i] is not Txt t || !UnidadesFecha.Contains(t.Valor.ToLowerInvariant()))
-                throw new ErrorModelo($"La unidad debe ser un texto entre comillas: {string.Join(", ", UnidadesFecha)}.", c.Args[i].Pos);
-            return t.Valor.ToLowerInvariant();
+            var u = c.Args[i] is Txt t ? (FuncionesEspanol.Unidades.TryGetValue(t.Valor, out var x) ? x : t.Valor.ToLowerInvariant()) : "";
+            if (!UnidadesFecha.Contains(u))
+                throw new ErrorModelo("La unidad va entre comillas: \"dia\", \"semana\", \"mes\", \"trimestre\", \"año\", \"hora\", \"minuto\" o \"segundo\".", c.Args[i].Pos);
+            return u;
         }
 
         switch (c.Nombre)
@@ -74,7 +78,7 @@ public sealed class CompiladorFila
             case "IF": Entre(2, 3); return $"(CASE WHEN {A(0)} THEN {A(1)} ELSE {(c.Args.Count == 3 ? A(2) : "NULL")} END)";
             case "SWITCH":
             {
-                if (c.Args.Count < 3) throw new ErrorModelo("SWITCH necesita al menos expresión, valor y resultado.", c.Pos);
+                if (c.Args.Count < 3) throw new ErrorModelo("segun() necesita al menos expresión, valor y resultado.", c.Pos);
                 var partes = new List<string> { "CASE " + A(0) };
                 int i = 1;
                 for (; i + 1 < c.Args.Count; i += 2) partes.Add($"WHEN {A(i)} THEN {A(i + 1)}");
@@ -103,7 +107,7 @@ public sealed class CompiladorFila
             case "RIGHT": Exacto(2); return $"right(CAST({A(0)} AS VARCHAR), CAST({A(1)} AS INTEGER))";
             case "MID": Exacto(3); return $"substr(CAST({A(0)} AS VARCHAR), CAST({A(1)} AS INTEGER), CAST({A(2)} AS INTEGER))";
             case "CONCAT":
-                if (c.Args.Count < 1) throw new ErrorModelo("CONCAT necesita al menos un argumento.", c.Pos);
+                if (c.Args.Count < 1) throw new ErrorModelo("concatenar() necesita al menos un argumento.", c.Pos);
                 return $"concat({string.Join(", ", c.Args.Select(Compilar))})";
             case "SUBSTITUTE": Exacto(3); return $"replace(CAST({A(0)} AS VARCHAR), CAST({A(1)} AS VARCHAR), CAST({A(2)} AS VARCHAR))";
             case "CONTAINSSTRING": Exacto(2); return $"contains(CAST({A(0)} AS VARCHAR), CAST({A(1)} AS VARCHAR))";
@@ -121,10 +125,10 @@ public sealed class CompiladorFila
             case "ISBLANK": Exacto(1); return $"(({A(0)}) IS NULL)";
             case "BLANK": Exacto(0); return "NULL";
             case "COALESCE":
-                if (c.Args.Count < 1) throw new ErrorModelo("COALESCE necesita al menos un argumento.", c.Pos);
+                if (c.Args.Count < 1) throw new ErrorModelo("si_vacio() necesita al menos un argumento.", c.Pos);
                 return $"coalesce({string.Join(", ", c.Args.Select(Compilar))})";
             default:
-                throw new ErrorModelo($"La función «{c.Nombre}» no existe o no se puede usar aquí.", c.Pos);
+                throw new ErrorModelo($"La función «{es}» no existe o no se puede usar aquí.", c.Pos);
         }
     }
 

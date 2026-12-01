@@ -41,6 +41,12 @@ public static class ModelosEndpoints
             Responder(() => caso.PrevisualizarAsync(id, p, ct)));
         g.MapGet("/{id:int}/relaciones/sugeridas", (int id, ModelosDeEspacio caso, CancellationToken ct) =>
             Responder(() => caso.SugerirRelacionesAsync(id, ct)));
+        g.MapPost("/{id:int}/relaciones/analizar", (int id, PeticionAnalisisRelacion p, ModelosDeEspacio caso, CancellationToken ct) =>
+            Responder(() => caso.AnalizarRelacionAsync(id, p, ct)));
+        g.MapGet("/{id:int}/muestra", (int id, string tabla, int? filas, ModelosDeEspacio caso, CancellationToken ct) =>
+            Responder(() => caso.MuestraTablaAsync(id, tabla, filas ?? 50, ct)));
+        g.MapPost("/{id:int}/unificaciones/vista-previa", (int id, PeticionUnificacion p, ModelosDeEspacio caso, CancellationToken ct) =>
+            Responder(() => caso.PrevisualizarUnificacionAsync(id, p, ct)));
     }
 
     private static Task<IResult> Responder<T>(Func<Task<T>> accion) => Controlado(async () =>

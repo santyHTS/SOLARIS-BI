@@ -2,7 +2,7 @@ import type { Caja } from "../editor/rejilla";
 
 export type TipoVisual =
   | "tarjeta" | "columnas" | "barras" | "lineas" | "areas" | "combinado" | "circular" | "dispersion"
-  | "medidor" | "treemap" | "embudo" | "cascada" | "tabla" | "matriz" | "segmentacion" | "texto";
+  | "medidor" | "anillos" | "treemap" | "embudo" | "cascada" | "tabla" | "matriz" | "segmentacion" | "texto";
 
 export type Opciones = {
   apilado: "agrupado" | "apilado" | "porcentaje";
@@ -46,6 +46,18 @@ export type Opciones = {
   filtros: FiltroVisual[];
   /** Al cambiar el tamaño, ancho y alto van a la vez (también manteniendo Mayús). */
   mantenerProporcion: boolean;
+  /** Gráfica: botones para cambiar la medida que se ve (en la combinada, la de la línea). */
+  selectorMedidas: string[];
+  /** Anillos: verde desde (o, si menor es mejor, hasta) este valor, en la unidad que se ve (90 = 90 %). */
+  umbralBueno: number;
+  /** Anillos: rojo por debajo (o, si menor es mejor, por encima) de este valor. */
+  umbralMalo: number;
+  /** Anillos: nota bajo cada anillo («peso 10 %», «no puntúa»), por medida. */
+  notas: Record<string, string>;
+  /** Combinada: las columnas, abajo y con su propia escala, de fondo; la línea, con el eje ajustado a sus valores. */
+  columnasDeFondo: boolean;
+  /** Filtro: en la vista publicada va dentro de «Más filtros», plegado. */
+  masFiltros: boolean;
 };
 
 export type FiltroVisual = { campo: string; operador: string; valores: string[] };
@@ -74,11 +86,12 @@ export const opcionesPorDefecto = (): Opciones => ({
   medidaMuestra: "", muestraMinima: 0, objetivo: "", maximo: "", campoPeriodo: "", orden: "categoria", limite: 200, texto: "",
   estiloSegmento: "desplegable", medidaParte: "", unidad: "", sentidos: {}, calorColumnas: false, selectorCampos: [], subtitulo: "",
   mostrarTitulo: true, tituloEjeX: "", tituloEjeY: "", leyenda: true, colores: {}, filtros: [], mantenerProporcion: false,
+  selectorMedidas: [], umbralBueno: 90, umbralMalo: 50, notas: {}, columnasDeFondo: true, masFiltros: false,
 });
 
 export const NOMBRES: Record<TipoVisual, string> = {
   tarjeta: "Tarjeta KPI", columnas: "Columnas", barras: "Barras", lineas: "Líneas", areas: "Áreas", combinado: "Columnas y líneas",
-  circular: "Circular", dispersion: "Dispersión", medidor: "Medidor", treemap: "Treemap", embudo: "Embudo", cascada: "Cascada",
+  circular: "Circular", dispersion: "Dispersión", medidor: "Medidor", anillos: "Indicadores en anillo", treemap: "Treemap", embudo: "Embudo", cascada: "Cascada",
   tabla: "Tabla", matriz: "Matriz", segmentacion: "Segmentación", texto: "Texto",
 };
 

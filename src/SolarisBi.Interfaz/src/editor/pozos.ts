@@ -82,8 +82,16 @@ const selector: Pozo = {
   escribir: (v, l) => ({ ...v, opciones: { ...v.opciones, selectorCampos: l } }),
 };
 
+const selectorMedidas: Pozo = {
+  clave: "selectorMedidas", etiqueta: "Selector de medida (botones para cambiar la medida que se ve)", acepta: "medida", varios: true,
+  leer: v => v.opciones.selectorMedidas,
+  escribir: (v, l) => ({ ...v, opciones: { ...v.opciones, selectorMedidas: l } }),
+};
+/** Los pozos de los selectores no dibujan nada por sí mismos: solo dan botones. */
+export const esSelector = (p: Pozo) => p.clave === "selectorCampos" || p.clave === "selectorMedidas";
+
 const CARTESIANA = (dimension: string, valores: string) =>
-  [lista("categorias", dimension, "campo", true), lista("valores", valores, "medida", true), serie("Leyenda"), selector];
+  [lista("categorias", dimension, "campo", true), lista("valores", valores, "medida", true), serie("Leyenda"), selector, selectorMedidas];
 const PARTES = [lista("categorias", "Dimensión o categoría", "campo", true), lista("valores", "Medida principal", "medida", false), selector];
 
 export function pozosDe(tipo: TipoVisual): Pozo[] {
@@ -97,12 +105,13 @@ export function pozosDe(tipo: TipoVisual): Pozo[] {
       lista("valores", "Medida principal", "medida", false), opcion("objetivo", "Objetivo", "medida"), opcion("maximo", "Máximo (vacío = automático)", "medida"),
       opcion("medidaMuestra", "Pie: muestra", "medida"), opcion("campoPeriodo", "Pie: periodo (fecha)", "fecha"),
     ];
+    case "anillos": return [lista("valores", "Medidas (un anillo por cada una)", "medida", true)];
     case "columnas": case "lineas": case "areas": return CARTESIANA("Eje X (dimensión)", "Eje Y (medidas)");
     // En las barras horizontales los ejes están cambiados.
     case "barras": return CARTESIANA("Eje Y (dimensión)", "Eje X (medidas)");
     case "combinado": return [
       lista("categorias", "Eje X (dimensión)", "campo", true), lista("valores", "Eje Y: columnas", "medida", true),
-      lista("lineas", "Eje Y: líneas", "medida", true), selector,
+      lista("lineas", "Eje Y: líneas", "medida", true), selector, selectorMedidas,
     ];
     case "circular": case "treemap": case "embudo": case "cascada": return PARTES;
     case "dispersion": return [
@@ -153,13 +162,31 @@ export function ajustarSegmento(antes: Visual, v: Visual, elementos: Elemento[])
   return { ...v, opciones: { ...v.opciones, estiloSegmento: estilo } };
 }
 
-/** Los campos que se pueden elegir con los botones del selector (hacen falta dos o más). */
-export const alternativasDe = (v: Visual) => (v.opciones.selectorCampos.length >= 2 ? v.opciones.selectorCampos : []);
+/**
+ * Qué cambian los botones del visual: el campo de las filas o del eje, o la medida. Hacen falta dos o más.
+ * Si se han puesto los dos selectores, manda el de campos.
+ */
+export function selectorDe(v: Visual): "campo" | "medida" | null {
+  if (v.opciones.selectorCampos.length >= 2) return "campo";
+  return v.opciones.selectorMedidas.length >= 2 && pozosDe(v.tipo).some(p => p.clave === "selectorMedidas") ? "medida" : null;
+}
 
-/** El visual tal y como se calcula: con el campo elegido en su selector en lugar del primero de las filas o del eje. */
+/** Lo que se puede elegir con los botones del selector. */
+export function alternativasDe(v: Visual): string[] {
+  const s = selectorDe(v);
+  return s === "campo" ? v.opciones.selectorCampos : s === "medida" ? v.opciones.selectorMedidas : [];
+}
+
+/**
+ * El visual tal y como se calcula, con lo elegido en su selector: el campo, en lugar del primero de las filas o del eje;
+ * la medida, en lugar de la primera (en la combinada, de la primera línea).
+ */
 export function visualEfectivo(v: Visual, eleccion: number): Visual {
   const alt = alternativasDe(v);
   if (!alt.length) return v;
   const elegido = alt[Math.min(Math.max(0, eleccion), alt.length - 1)];
-  return { ...v, categorias: [elegido, ...v.categorias.slice(1).filter(c => c !== elegido)] };
+  const delante = (l: string[]) => [elegido, ...l.slice(1).filter(c => c !== elegido)];
+  if (selectorDe(v) === "campo") return { ...v, categorias: delante(v.categorias) };
+  if (v.tipo === "combinado" && v.lineas.length) return { ...v, lineas: delante(v.lineas) };
+  return { ...v, valores: delante(v.valores) };
 }

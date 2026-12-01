@@ -5,7 +5,11 @@ import {
 
 const msj = (x: unknown) => (x instanceof Error ? x.message : "Error inesperado.");
 
-type Props = { id: number; def: DefinicionModelo; cambiar: (d: DefinicionModelo) => void; catalogo: Catalogo | null; puedeEditar: boolean };
+type Props = {
+  id: number; def: DefinicionModelo; cambiar: (d: DefinicionModelo) => void; catalogo: Catalogo | null; puedeEditar: boolean;
+  /** Tabla con la que se abre. */
+  inicial?: string;
+};
 
 // ---------- definición de los formularios de paso ----------
 type CampoPaso =
@@ -165,8 +169,8 @@ function Filas({ campos, valor, onChange, dl }: {
 }
 
 // ---------- editor ----------
-export function EditorTablas({ id, def, cambiar, catalogo, puedeEditar }: Props) {
-  const [sel, setSel] = useState<string>(def.tablas[0]?.nombre ?? "");
+export function EditorTablas({ id, def, cambiar, catalogo, puedeEditar, inicial }: Props) {
+  const [sel, setSel] = useState<string>(inicial ?? def.tablas[0]?.nombre ?? "");
   const [conexiones, setConexiones] = useState<Conexion[]>([]);
   const [nueva, setNueva] = useState<{ conexionId: number; objetos: ObjetoDatos[] | null; objeto: string; nombre: string; cargando: boolean }>(
     { conexionId: 0, objetos: null, objeto: "", nombre: "", cargando: false });
@@ -253,7 +257,7 @@ export function EditorTablas({ id, def, cambiar, catalogo, puedeEditar }: Props)
               return (
                 <li key={t.nombre}>
                   <button className={`objeto ${sel === t.nombre ? "activo" : ""}`} onClick={() => { setSel(t.nombre); setVista(null); }}>
-                    {t.nombre} <span className="suave">· {t.calendario ? "calendario" : "origen"}{c?.cargada ? ` · ${c.filas.toLocaleString("es-ES")} filas` : ""}</span>
+                    {t.nombre} <span className="suave">· {t.calendario ? "calendario" : t.unificacion ? "unificada" : "origen"}{c?.cargada ? ` · ${c.filas.toLocaleString("es-ES")} filas` : ""}</span>
                   </button>
                 </li>
               );
@@ -306,7 +310,9 @@ export function EditorTablas({ id, def, cambiar, catalogo, puedeEditar }: Props)
             <>
               <h2>{tabla.nombre} {puedeEditar && <button className="btn" onClick={() => quitarTabla(tabla)}>Quitar del modelo</button>}</h2>
               <p className="suave">
-                {tabla.origen ? `Origen: conexión n.º ${tabla.origen.conexionId} · ${tabla.origen.esquema ? tabla.origen.esquema + "." : ""}${tabla.origen.nombre}` : `Calendario sobre ${tabla.calendario?.tabla}[${tabla.calendario?.columna}]`}
+                {tabla.origen ? `Origen: conexión n.º ${tabla.origen.conexionId} · ${tabla.origen.esquema ? tabla.origen.esquema + "." : ""}${tabla.origen.nombre}`
+                  : tabla.unificacion ? `Unificación de ${tabla.unificacion.principal} y ${tabla.unificacion.secundaria} (se configura en «Relaciones»)`
+                    : `Calendario sobre ${tabla.calendario?.tabla}[${tabla.calendario?.columna}]`}
                 {cat?.cargada ? ` · ${cat.filas.toLocaleString("es-ES")} filas cargadas` : " · sin cargar"}
               </p>
 

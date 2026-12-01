@@ -399,6 +399,7 @@ namespace SolarisBi.Infraestructura.Persistencia.Migraciones
                     b.ToTable("Usuarios");
                 });
             MetadatosEspaciosV1.Agregar(modelBuilder);
+            MetadatosAccesosV1.Agregar(modelBuilder);
 #pragma warning restore 612, 618
         }
     }

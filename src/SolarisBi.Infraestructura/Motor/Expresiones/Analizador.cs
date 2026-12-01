@@ -106,6 +106,17 @@ public static class Analizador
         Token Sig() => _t[_i++];
         bool Es(string op) => Actual.Tipo == T.Op && Actual.Texto == op;
         bool EsPalabra(string p) => Actual.Tipo == T.Ident && Actual.Texto.Equals(p, StringComparison.OrdinalIgnoreCase);
+        /// <summary>
+        /// Palabra clave: la de DAX o la española (y, o, no, en). La española no lo es si va pegada a un corchete, porque entonces
+        /// es una tabla que se llama así («Y[Columna]»); con un espacio delante del corchete es la palabra («y [Medida]»).
+        /// </summary>
+        bool EsClave(string ingles, string espanol)
+        {
+            if (EsPalabra(ingles)) return true;
+            if (!EsPalabra(espanol)) return false;
+            var sig = _t[Math.Min(_i + 1, _t.Count - 1)];
+            return !(sig.Tipo == T.Corchete && sig.Pos == Actual.Pos + Actual.Texto.Length);
+        }
         void Esperar(string op) { if (!Es(op)) throw new ErrorModelo($"Se esperaba «{op}» y se encontró «{(Actual.Tipo == T.Fin ? "fin de la expresión" : Actual.Texto)}».", Actual.Pos); _i++; }
 
         public Nodo Expresion() => O();
@@ -113,24 +124,24 @@ public static class Analizador
         Nodo O()
         {
             var l = Y();
-            while (EsPalabra("OR") || Es("OR")) { var t = Sig(); l = new Binario("OR", l, Y(), t.Pos); }
+            while (EsClave("OR", "O") || Es("OR")) { var t = Sig(); l = new Binario("OR", l, Y(), t.Pos); }
             return l;
         }
         Nodo Y()
         {
             var l = No();
-            while (EsPalabra("AND") || Es("AND")) { var t = Sig(); l = new Binario("AND", l, No(), t.Pos); }
+            while (EsClave("AND", "Y") || Es("AND")) { var t = Sig(); l = new Binario("AND", l, No(), t.Pos); }
             return l;
         }
         Nodo No()
         {
-            if (EsPalabra("NOT")) { var t = Sig(); return new Unario("NOT", No(), t.Pos); }
+            if (EsClave("NOT", "NO")) { var t = Sig(); return new Unario("NOT", No(), t.Pos); }
             return Comparacion();
         }
         Nodo Comparacion()
         {
             var l = Suma();
-            if (EsPalabra("IN"))
+            if (EsClave("IN", "EN"))
             {
                 var t = Sig();
                 bool llave = Es("{");
@@ -177,15 +188,23 @@ public static class Analizador
                     return new Col(t.Texto, Sig().Texto, t.Pos);
                 case T.Ident:
                     _i++;
-                    if (t.Texto.Equals("TRUE", StringComparison.OrdinalIgnoreCase)) return new Logico(true, t.Pos);
-                    if (t.Texto.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) return new Logico(false, t.Pos);
+                    if (Actual.Tipo != T.Corchete && !Es("("))
+                    {
+                        if (FuncionesEspanol.Normalizar(t.Texto) is "TRUE" or "VERDADERO") return new Logico(true, t.Pos);
+                        if (FuncionesEspanol.Normalizar(t.Texto) is "FALSE" or "FALSO") return new Logico(false, t.Pos);
+                    }
                     if (Es("("))
                     {
                         _i++;
                         var args = new List<Nodo>();
                         if (!Es(")")) do { args.Add(Expresion()); } while (Es(",") && Sig() != null);
                         Esperar(")");
-                        return new Llamada(t.Texto.ToUpperInvariant(), args, t.Pos);
+                        // Se escriben en español (o con el nombre de DAX): por dentro, siempre el nombre interno.
+                        var nombre = FuncionesEspanol.Motor(t.Texto);
+                        // «suma(V[Importe], V[Zona] = "Norte")»: los argumentos de más son condiciones, como en calcular().
+                        if (FuncionesEspanol.Agregaciones.Contains(nombre) && args.Count > 1)
+                            return new Llamada("CALCULATE", new List<Nodo> { new Llamada(nombre, new List<Nodo> { args[0] }, t.Pos) }.Concat(args.Skip(1)).ToList(), t.Pos);
+                        return new Llamada(nombre, args, t.Pos);
                     }
                     if (Actual.Tipo == T.Corchete) return new Col(t.Texto, Sig().Texto, t.Pos);
                     return new Nombre(t.Texto, t.Pos);

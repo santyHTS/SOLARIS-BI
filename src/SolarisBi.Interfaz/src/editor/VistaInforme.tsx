@@ -17,7 +17,7 @@ import { ORIGENES, type ClaveOrigen } from "./origenes";
 import { Paginas } from "./Paginas";
 import { PanelConfiguracion, type TrabajoFormula } from "./PanelConfiguracion";
 import { PanelDatos } from "./PanelDatos";
-import { PanelFiltros } from "./PanelFiltros";
+import { MasFiltros, PanelFiltros } from "./PanelFiltros";
 import { ajustarSegmento, alternarElemento, elementosDe, leerArrastre, tipoPara, visualEfectivo, type Elemento } from "./pozos";
 import { ajustar, cajaInicial, compactar, type Caja, type Cajas } from "./rejilla";
 import { usePlegado } from "./usePlegado";
@@ -31,6 +31,8 @@ type Props = {
   paginaId: string; elegirPagina: (id: string) => void;
   vistas: Record<string, Vista>; cambiarVista: (paginaId: string, f: (v: Vista) => Vista) => void;
   puedeEditar: boolean;
+  /** Vista publicada: el informe tal y como lo ve un lector, sin nada de edición. */
+  publicado?: boolean;
   alObtenerDatos: (origen?: ClaveOrigen) => void; alActualizar: () => void;
   aplicarMedida: (m: Medida, esNueva: boolean, asignar?: () => void) => Promise<void>;
 };
@@ -44,9 +46,11 @@ export function VistaInforme(p: Props) {
   const estado: EstadoLienzo = { visuales: pagina.visuales, ...vista };
   const [editando, setEditando] = useState<string | null>(null);
   const [formula, setFormula] = useState<TrabajoFormula | null>(null);
-  const [sinConfig, plegarConfig, abrirConfig] = usePlegado("configuracion", 1100);
-  const [sinFiltros, plegarFiltros] = usePlegado("filtros", 760);
-  const [sinDatos, plegarDatos] = usePlegado("datos", 1600);
+  // Configuración y Datos van a la izquierda y empiezan plegados, para que el lienzo tenga todo el ancho.
+  const [sinConfig, plegarConfig, abrirConfig] = usePlegado("configuracion-izq", 1100, true);
+  const [sinDatos, plegarDatos] = usePlegado("datos-izq", 1100, true);
+  // La tarjeta de filtros es parte del informe (en el editor y publicado) y empieza abierta.
+  const [sinFiltros, plegarFiltros] = usePlegado("filtros-informe", 760);
   const elementos = useMemo(() => elementosDe(p.catalogo, p.def), [p.catalogo, p.def]);
   const seleccionado = p.puedeEditar ? pagina.visuales.find(v => v.id === editando) ?? null : null;
   const version = `${p.catalogo?.cargado ?? ""}|${p.versionModelo}`;
@@ -129,6 +133,97 @@ export function VistaInforme(p: Props) {
     if (v && consulta) await descargarCsv(p.modeloId, consulta, tituloDe(efectivo(v)));
   }
 
+  // Los filtros, separados cuando cambia la tabla de su campo; los marcados van plegados en «Más filtros».
+  const tablaDe = (v: Visual) => (v.categorias[0] ?? "").split("[")[0];
+  const conSeparadores = (l: Visual[]) => l.flatMap((v, i) =>
+    i > 0 && tablaDe(v) !== tablaDe(l[i - 1]) ? [<hr key={`separador-${v.id}`} className="separador-filtros" />, marco(v)] : [marco(v)]);
+  const masFiltros = segmentos.filter(v => v.opciones.masFiltros);
+  const filtros = (
+    <PanelFiltros cuantos={segmentos.length} hayFiltros={hayFiltros(vista)} alBorrar={() => ver(x => ({ ...x, seleccion: null, segmentos: {} }))}
+      exportables={exportables} alExportar={exportar}
+      ocultables={delLienzo.map(v => ({ id: v.id, titulo: tituloDe(efectivo(v)), visible: !vista.ocultos.includes(v.id) }))}
+      alAlternar={id => ver(x => ({ ...x, ocultos: x.ocultos.includes(id) ? x.ocultos.filter(y => y !== id) : [...x.ocultos, id] }))}
+      alAnadir={p.puedeEditar ? () => anadir(visualNuevo("segmentacion")) : undefined} plegar={plegarFiltros}>
+      {conSeparadores(segmentos.filter(v => !v.opciones.masFiltros))}
+      {masFiltros.length > 0 && (
+        <MasFiltros activos={masFiltros.some(v => (vista.segmentos[v.id] ?? []).length > 0)}>{conSeparadores(masFiltros)}</MasFiltros>
+      )}
+    </PanelFiltros>
+  );
+
+  const paginas = (
+    <Paginas paginas={p.informe.paginas} activa={pagina.id} puedeEditar={p.puedeEditar}
+      elegir={id => { elegir(null); p.elegirPagina(id); }}
+      anadir={() => { const n = paginaNueva(siguienteNombre(p.informe.paginas)); p.cambiarInforme(i => ({ paginas: [...i.paginas, n] })); elegir(null); p.elegirPagina(n.id); }}
+      renombrar={(id, nombre) => p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === id ? { ...x, nombre } : x)) }))}
+      duplicar={id => {
+        const original = p.informe.paginas.find(x => x.id === id);
+        if (!original) return;
+        const copia = duplicarPagina(original, p.informe.paginas);
+        p.cambiarInforme(i => ({ paginas: i.paginas.flatMap(x => (x.id === id ? [x, copia] : [x])) }));
+        elegir(null); p.elegirPagina(copia.id);
+      }}
+      eliminar={id => {
+        const quedan = p.informe.paginas.filter(x => x.id !== id);
+        if (!quedan.length) return;
+        p.cambiarInforme(() => ({ paginas: quedan }));
+        elegir(null); p.elegirPagina(quedan[0].id);
+      }} />
+  );
+
+  const lienzo = (
+    p.def.tablas.length === 0 ? <SinTablas alObtenerDatos={p.puedeEditar ? p.alObtenerDatos : undefined} />
+    : !p.cargado ? (
+      <div className="tarjeta vacio">
+        <strong>{p.ocupado ? "Cargando los datos…" : p.publicado ? "Este informe todavía no tiene datos" : "El modelo no tiene datos en memoria"}</strong>
+        <span className="suave">{p.publicado ? "Aparecerán cuando se actualicen sus datos." : "Los visuales se calculan con los datos cargados."}</span>
+        {p.puedeEditar && <button type="button" className="btn principal" onClick={p.alActualizar} disabled={p.ocupado}>Actualizar datos</button>}
+      </div>
+    ) : (
+      <>
+        {p.sucio && !p.publicado && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
+        <div className="informe-lienzo"
+          onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
+          onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
+          onDrop={e => {
+            const x = p.puedeEditar ? leerArrastre(e.dataTransfer) : null;
+            if (x) { e.preventDefault(); anadir(nuevoCon(tipoPara(x), x)); }
+          }}>
+          {origen && (
+            <span className="chip-filtro" role="status">
+              Filtrando por lo pulsado en «{tituloDe(efectivo(origen))}»
+              <button type="button" className="btn compacto" aria-label="Quitar la selección" onClick={() => ver(x => ({ ...x, seleccion: null }))}>✕</button>
+            </span>
+          )}
+          <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}>
+            {marco}
+          </LienzoLibre>
+          {delLienzo.length === 0 && (
+            <div className="vacio tarjeta lienzo-vacio">
+              <strong>Esta página está vacía</strong>
+              <span className="suave">{p.puedeEditar ? "Añade un gráfico con la barra de arriba, marca un campo en «Datos» o arrástralo hasta aquí." : "Todavía no tiene visuales."}</span>
+            </div>
+          )}
+        </div>
+      </>
+    )
+  );
+
+  // El informe: la tarjeta de filtros a la izquierda y el lienzo. Es igual en el editor y publicado; en el editor,
+  // los filtros se añaden, se ordenan y se eligen para configurarlos desde la misma tarjeta.
+  const cuerpo = (
+    <div className="informe-cuerpo">
+      {conPagina && (sinFiltros
+        ? <Franja titulo="Filtros" lado="izquierda" filtro aviso={hayFiltros(vista)} abrir={plegarFiltros} />
+        : filtros)}
+      <div className="informe-lienzo-columna">{lienzo}</div>
+    </div>
+  );
+
+  // Vista publicada: las páginas arriba, como pestañas, y debajo el informe.
+  if (p.publicado) return <div className="informe-publicado">{paginas}{cuerpo}</div>;
+
+  // Editor: configuración y datos a la izquierda (plegados, una franja cada uno); el informe ocupa el resto.
   return (
     <div className="informe" onKeyDown={e => { if (e.key === "Escape" && editando && !formula) elegir(null); }}>
       {p.puedeEditar && (sinConfig
@@ -138,82 +233,19 @@ export function VistaInforme(p: Props) {
             filtrosPagina={seleccionado ? filtrosPara(seleccionado.id, estado) : []} ruta={seleccionado ? vista.rutas[seleccionado.id] ?? [] : []}
             visualesPagina={pagina.visuales} cambiar={actualizar} cambiarCaja={c => { if (seleccionado) ponerCaja(seleccionado, c); }}
             elegirVisual={elegir} formula={formula} trabajarFormula={trabajarFormula} aplicarMedida={p.aplicarMedida} plegar={plegarConfig} />)}
+      {p.puedeEditar && (sinDatos
+        ? <Franja titulo="Datos" lado="izquierda" abrir={plegarDatos} />
+        : <PanelDatos def={p.def} catalogo={p.catalogo} elementos={elementos} seleccionado={seleccionado} alElegir={elegirElemento}
+            alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />)}
 
       <div className="informe-centro">
         {p.puedeEditar && conPagina && (
           <BarraHerramientas anadir={t => anadir(visualNuevo(t))} nuevaMedida={() => trabajarFormula({ modo: "crear" })}
             organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0} />
         )}
-        <Paginas paginas={p.informe.paginas} activa={pagina.id} puedeEditar={p.puedeEditar}
-          elegir={id => { elegir(null); p.elegirPagina(id); }}
-          anadir={() => { const n = paginaNueva(siguienteNombre(p.informe.paginas)); p.cambiarInforme(i => ({ paginas: [...i.paginas, n] })); elegir(null); p.elegirPagina(n.id); }}
-          renombrar={(id, nombre) => p.cambiarInforme(i => ({ paginas: i.paginas.map(x => (x.id === id ? { ...x, nombre } : x)) }))}
-          duplicar={id => {
-            const original = p.informe.paginas.find(x => x.id === id);
-            if (!original) return;
-            const copia = duplicarPagina(original, p.informe.paginas);
-            p.cambiarInforme(i => ({ paginas: i.paginas.flatMap(x => (x.id === id ? [x, copia] : [x])) }));
-            elegir(null); p.elegirPagina(copia.id);
-          }}
-          eliminar={id => {
-            const quedan = p.informe.paginas.filter(x => x.id !== id);
-            if (!quedan.length) return;
-            p.cambiarInforme(() => ({ paginas: quedan }));
-            elegir(null); p.elegirPagina(quedan[0].id);
-          }} />
-
-        {p.def.tablas.length === 0 ? <SinTablas alObtenerDatos={p.puedeEditar ? p.alObtenerDatos : undefined} />
-          : !p.cargado ? (
-            <div className="tarjeta vacio">
-              <strong>{p.ocupado ? "Cargando los datos…" : "El modelo no tiene datos en memoria"}</strong>
-              <span className="suave">Los visuales se calculan con los datos cargados.</span>
-              {p.puedeEditar && <button type="button" className="btn principal" onClick={p.alActualizar} disabled={p.ocupado}>Actualizar datos</button>}
-            </div>
-          ) : (
-            <>
-              {p.sucio && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
-              <div className="informe-lienzo"
-                onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
-                onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
-                onDrop={e => {
-                  const x = p.puedeEditar ? leerArrastre(e.dataTransfer) : null;
-                  if (x) { e.preventDefault(); anadir(nuevoCon(tipoPara(x), x)); }
-                }}>
-                {origen && (
-                  <span className="chip-filtro" role="status">
-                    Filtrando por lo pulsado en «{tituloDe(efectivo(origen))}»
-                    <button type="button" className="btn compacto" aria-label="Quitar la selección" onClick={() => ver(x => ({ ...x, seleccion: null }))}>✕</button>
-                  </span>
-                )}
-                <LienzoLibre visuales={enPantalla} editable={p.puedeEditar} seleccionado={seleccionado?.id ?? null} alColocar={colocarCajas} alElegir={elegir}>
-                  {marco}
-                </LienzoLibre>
-                {delLienzo.length === 0 && (
-                  <div className="vacio tarjeta lienzo-vacio">
-                    <strong>Esta página está vacía</strong>
-                    <span className="suave">{p.puedeEditar ? "Añade un gráfico con la barra de arriba, marca un campo en «Datos» o arrástralo hasta aquí." : "Todavía no tiene visuales."}</span>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
+        {paginas}
+        {cuerpo}
       </div>
-
-      {conPagina && (sinFiltros
-        ? <Franja titulo="Filtros" lado="derecha" filtro aviso={hayFiltros(vista)} abrir={plegarFiltros} />
-        : (
-          <PanelFiltros cuantos={segmentos.length} hayFiltros={hayFiltros(vista)} alBorrar={() => ver(x => ({ ...x, seleccion: null, segmentos: {} }))}
-            exportables={exportables} alExportar={exportar}
-            ocultables={delLienzo.map(v => ({ id: v.id, titulo: tituloDe(efectivo(v)), visible: !vista.ocultos.includes(v.id) }))}
-            alAlternar={id => ver(x => ({ ...x, ocultos: x.ocultos.includes(id) ? x.ocultos.filter(y => y !== id) : [...x.ocultos, id] }))}
-            alAnadir={p.puedeEditar ? () => anadir(visualNuevo("segmentacion")) : undefined} plegar={plegarFiltros}>
-            {segmentos.map(marco)}
-          </PanelFiltros>
-        ))}
-      {p.puedeEditar && (sinDatos
-        ? <Franja titulo="Datos" lado="derecha" abrir={plegarDatos} />
-        : <PanelDatos def={p.def} catalogo={p.catalogo} elementos={elementos} seleccionado={seleccionado} alElegir={elegirElemento}
-            alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />)}
     </div>
   );
 }

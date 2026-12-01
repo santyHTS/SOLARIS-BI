@@ -25,7 +25,8 @@ export function FormatoVisual({ v, porcentajes, cambiar }: Props) {
   const o = v.opciones;
   const op = (p: Partial<Opciones>) => cambiar({ ...v, opciones: { ...o, ...p } });
   const color = o.calorColumnas ? "calor" : o.semaforo ? "semaforo" : "no";
-  const conSentidoGeneral = v.tipo === "tarjeta" || v.tipo === "medidor" || (v.tipo === "matriz" && o.calor);
+  const conSentidoGeneral = v.tipo === "tarjeta" || v.tipo === "medidor" || v.tipo === "anillos" || (v.tipo === "matriz" && o.calor);
+  const menor = o.sentido === "menor";
   // Solo se pregunta por las columnas que se colorean: los porcentajes o, si no hay ninguno, todas menos la muestra.
   const coloreables = v.valores.filter(m => m && m !== o.medidaMuestra);
   const hayPorcentajes = coloreables.some(m => porcentajes.includes(m));
@@ -46,11 +47,31 @@ export function FormatoVisual({ v, porcentajes, cambiar }: Props) {
       {v.tipo === "texto" && <label className="campo">Texto<textarea rows={6} maxLength={2000} value={o.texto} onChange={x => op({ texto: x.target.value })} /></label>}
 
       {v.tipo === "segmentacion" && (
-        <Elegir e="Estilo del filtro" valor={o.estiloSegmento} cambiar={x => op({ estiloSegmento: x })}
-          opciones={[["desplegable", "Desplegable (varios valores)"], ["lista", "Lista de casillas"], ["rango", "Rango de fechas (desde / hasta)"]]} />
+        <>
+          <Elegir e="Estilo del filtro" valor={o.estiloSegmento} cambiar={x => op({ estiloSegmento: x })}
+            opciones={[["desplegable", "Desplegable (varios valores)"], ["lista", "Lista de casillas"], ["rango", "Rango de fechas (desde / hasta)"]]} />
+          <Casilla e="Dentro de «Más filtros» (plegado al publicar)" valor={o.masFiltros} cambiar={x => op({ masFiltros: x })} />
+        </>
       )}
 
-      {v.tipo === "tarjeta" && <label className="campo">Unidad del pie (por ejemplo «llamadas»)<input value={o.unidad} maxLength={30} onChange={x => op({ unidad: x.target.value })} /></label>}
+      {(v.tipo === "tarjeta" || v.tipo === "medidor") && <label className="campo">Unidad del pie (por ejemplo «llamadas»)<input value={o.unidad} maxLength={30} onChange={x => op({ unidad: x.target.value })} /></label>}
+
+      {v.tipo === "anillos" && (
+        <>
+          <div className="dos-valores">
+            <label className="campo">{menor ? "Verde hasta" : "Verde desde"}
+              <input type="number" value={o.umbralBueno} onChange={x => op({ umbralBueno: Number(x.target.value) })} /></label>
+            <label className="campo">{menor ? "Rojo desde" : "Rojo por debajo de"}
+              <input type="number" value={o.umbralMalo} onChange={x => op({ umbralMalo: Number(x.target.value) })} /></label>
+          </div>
+          <p className="suave panel-nota">En la unidad que se ve: 90 es 90 %. Entre los dos, ámbar.</p>
+          {v.valores.filter(Boolean).map(m => (
+            <label key={m} className="campo">Nota bajo «{m}»
+              <input value={o.notas[m] ?? ""} maxLength={40} placeholder="Por ejemplo: peso 10 %"
+                onChange={x => op({ notas: { ...o.notas, [m]: x.target.value } })} /></label>
+          ))}
+        </>
+      )}
 
       {v.tipo === "tabla" && (
         <>
@@ -82,7 +103,12 @@ export function FormatoVisual({ v, porcentajes, cambiar }: Props) {
         <Elegir e="Líneas de cuadrantes" valor={o.cuadrantes} cambiar={x => op({ cuadrantes: x })}
           opciones={[["no", "Sin cuadrantes"], ["promedio", "En el promedio de los puntos"], ["total", "En el total"]]} />
       )}
-      {v.tipo === "combinado" && <Casilla e="Eje secundario para las líneas" valor={o.ejeSecundario} cambiar={x => op({ ejeSecundario: x })} />}
+      {v.tipo === "combinado" && (
+        <>
+          <Casilla e="Columnas de fondo (abajo, en gris) y eje ajustado a la línea" valor={o.columnasDeFondo} cambiar={x => op({ columnasDeFondo: x })} />
+          {!o.columnasDeFondo && <Casilla e="Eje secundario para las líneas" valor={o.ejeSecundario} cambiar={x => op({ ejeSecundario: x })} />}
+        </>
+      )}
       {CON_SERIES.includes(v.tipo) && (
         <Elegir e="Series" valor={o.apilado} cambiar={x => op({ apilado: x })}
           opciones={[["agrupado", v.tipo === "areas" ? "Superpuestas" : "Agrupadas"], ["apilado", "Apiladas"], ["porcentaje", "Apiladas al 100 %"]]} />

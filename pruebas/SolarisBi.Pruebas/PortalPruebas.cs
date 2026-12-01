@@ -99,6 +99,8 @@ public class PortalApiPruebas : IClassFixture<FabricaApi>
         foreach (var rol in new[] { RolUsuario.Editor, RolUsuario.Lector })
         {
             var c = await Como($"portal-{rol}".ToLowerInvariant(), rol);
+            (await admin.PutAsJsonAsync($"/api/modelos/{modelo}/accesos", new { cuenta = $"portal-{rol}".ToLowerInvariant(), rol = rol.ToString() }))
+                .EnsureSuccessStatusCode();
             Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/portal")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsJsonAsync("/api/areas", new { nombre = "Otra área" })).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await c.DeleteAsync($"/api/areas/{id}")).StatusCode);

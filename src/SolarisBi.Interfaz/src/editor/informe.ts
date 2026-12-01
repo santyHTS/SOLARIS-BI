@@ -55,6 +55,8 @@ const filtrosLeidos = (x: unknown): FiltroVisual[] => (Array.isArray(x) ? x : []
   .map(f => ({ campo: texto(f.campo), operador: texto(f.operador, "en"), valores: textos(f.valores) }));
 const coloresLeidos = (x: unknown) => Object.fromEntries(Object.entries(objeto(x))
   .filter((e): e is [string, number] => typeof e[1] === "number" && Number.isInteger(e[1]) && e[1] >= 0 && e[1] < 12));
+const notasLeidas = (x: unknown) => Object.fromEntries(Object.entries(objeto(x))
+  .filter((e): e is [string, string] => typeof e[1] === "string").map(([k, t]) => [k, t.slice(0, 40)]));
 
 /** Un visual leído todavía puede no tener caja: los informes anteriores solo guardaban «media fila» o «fila completa». */
 type Leido = Omit<Visual, "caja"> & { caja: Caja | null; anchoAntiguo: unknown };
@@ -74,6 +76,9 @@ function leerVisual(x: unknown): Leido | null {
   }
   opciones.filtros = filtrosLeidos(opciones.filtros);
   opciones.colores = coloresLeidos(opciones.colores);
+  opciones.notas = notasLeidas(opciones.notas);
+  opciones.selectorCampos = textos(opciones.selectorCampos);
+  opciones.selectorMedidas = textos(opciones.selectorMedidas);
   return {
     id: texto(v.id) || nuevoId("v"), tipo, titulo: texto(v.titulo), caja: leerCaja(v.caja), anchoAntiguo: v.ancho,
     categorias: textos(v.categorias), serie: texto(v.serie),

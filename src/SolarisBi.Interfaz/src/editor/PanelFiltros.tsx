@@ -12,7 +12,10 @@ type Props = {
   plegar: () => void;
 };
 
-/** Panel «Filtros» de la página: las segmentaciones y, abajo, exportar, elegir qué se ve y borrar lo filtrado. */
+/**
+ * Tarjeta «Filtros» del informe, a la izquierda del lienzo (en el editor y publicado): las segmentaciones y, abajo,
+ * borrar lo filtrado, exportar y elegir qué se ve. En el editor, además, se añaden filtros desde aquí.
+ */
 export function PanelFiltros(p: Props) {
   const [menu, setMenu] = useState<"" | "exportar" | "visibles">("");
   const [error, setError] = useState("");
@@ -24,10 +27,10 @@ export function PanelFiltros(p: Props) {
   }
 
   return (
-    <aside className="panel-lateral panel-filtros-lateral" aria-label="Filtros">
+    <aside className="tarjeta-filtros" aria-label="Filtros">
       <header className="panel-cab">
         <h2>Filtros</h2>
-        <button type="button" className="btn compacto" aria-label="Plegar el panel de filtros" onClick={p.plegar}>»</button>
+        <button type="button" className="btn compacto boton-plegar" aria-label="Plegar los filtros" title="Plegar" onClick={p.plegar}>‹</button>
       </header>
       <div className="panel-cuerpo panel-filtros">
         {p.cuantos === 0 && <p className="suave panel-nota">{p.alAnadir ? "Añade un filtro y elige su campo, o arrastra un campo hasta él." : "Esta página no tiene filtros."}</p>}
@@ -35,7 +38,8 @@ export function PanelFiltros(p: Props) {
         {p.alAnadir && <button type="button" className="btn btn-anadir-filtro" onClick={p.alAnadir}>+ Añadir filtro</button>}
 
         <div className="filtros-pie">
-          <button type="button" className="btn principal" aria-expanded={menu === "exportar"} disabled={!p.exportables.length}
+          <button type="button" className="btn principal" disabled={!p.hayFiltros} onClick={p.alBorrar}>Borrar filtros</button>
+          <button type="button" className="btn" aria-expanded={menu === "exportar"} disabled={!p.exportables.length}
             onClick={() => { setError(""); setMenu(menu === "exportar" ? "" : "exportar"); }}>Exportar</button>
           {menu === "exportar" && (
             <div className="menu-filtros" role="group" aria-label="Qué exportar a CSV">
@@ -44,7 +48,7 @@ export function PanelFiltros(p: Props) {
           )}
           {error && <p className="aviso error" role="alert">{error}</p>}
           <button type="button" className="btn" aria-expanded={menu === "visibles"} disabled={!p.ocultables.length}
-            onClick={() => setMenu(menu === "visibles" ? "" : "visibles")}>Tablas visibles</button>
+            onClick={() => setMenu(menu === "visibles" ? "" : "visibles")}>Qué se ve</button>
           {menu === "visibles" && (
             <div className="menu-filtros" role="group" aria-label="Qué se ve en la página">
               {p.ocultables.map(e => (
@@ -52,9 +56,19 @@ export function PanelFiltros(p: Props) {
               ))}
             </div>
           )}
-          <button type="button" className="btn" disabled={!p.hayFiltros} onClick={p.alBorrar}>Borrar filtros</button>
         </div>
       </div>
     </aside>
+  );
+}
+
+/** «Más filtros»: los filtros que se dejan plegados. Empieza abierto si alguno de ellos está filtrando. */
+export function MasFiltros({ activos, children }: { activos: boolean; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(activos);
+  return (
+    <details className="mas-filtros" open={abierto} onToggle={e => setAbierto(e.currentTarget.open)}>
+      <summary>Más filtros</summary>
+      <div className="mas-filtros-cuerpo">{children}</div>
+    </details>
   );
 }

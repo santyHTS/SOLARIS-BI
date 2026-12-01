@@ -38,6 +38,17 @@ internal static class EspaciosEndpoints
             Responder(async () => Results.Ok(await caso.GuardarAsync(id, regla, p, ct))));
         filas.MapDelete("/{regla:int}", (int id, int regla, SeguridadFilas caso, CancellationToken ct) =>
             Responder(async () => { await caso.QuitarAsync(id, regla, ct); return Results.NoContent(); }));
+        // Acceso por informe: quién abre el modelo y si es Editor o Lector.
+        var accesos = app.MapGroup("/api/modelos/{id:int}").RequireAuthorization().AddEndpointFilter(new FiltroEspacio(TipoRecurso.Modelo));
+        accesos.MapGet("/accesos", (int id, GestionAccesosModelo caso, CancellationToken ct) =>
+            Responder(async () => Results.Ok(await caso.ListarAsync(id, ct))));
+        accesos.MapPut("/accesos", (int id, DatosAcceso p, GestionAccesosModelo caso, CancellationToken ct) =>
+            Responder(async () => { await caso.GuardarAsync(id, p, ct); return Results.NoContent(); }));
+        accesos.MapGet("/accesos/cuentas", (int id, string? buscar, GestionAccesosModelo caso, CancellationToken ct) =>
+            Responder(async () => Results.Ok(await caso.CuentasAsync(id, buscar, ct))));
+        accesos.MapGet("/mi-acceso", (int id, GestionAccesosModelo caso, CancellationToken ct) =>
+            Responder(async () => Results.Ok(await caso.MiAccesoAsync(id, ct))));
+
         app.MapPut("/api/usuarios/{id:int}/atributos/{clave}", (int id, string clave, AtributoPeticion p,
             SeguridadFilas caso, CancellationToken ct) =>
             Responder(async () => { await caso.AtributoAsync(id, clave, p.Valor, ct); return Results.NoContent(); }))

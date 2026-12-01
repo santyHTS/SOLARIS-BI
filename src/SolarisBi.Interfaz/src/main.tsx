@@ -9,6 +9,9 @@ import "./estilos/solaris-piezas.css";
 import "./estilos/editor.css";
 import "./estilos/lienzo.css";
 import "./estilos/diagrama.css";
+import "./estilos/relaciones.css";
+import "./estilos/vistas.css";
+import "./estilos/constructor.css";
 import "./estilos/portal.css";
 import App from "./App";
 

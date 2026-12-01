@@ -17,6 +17,12 @@
 .caja .visual-cuerpo { flex: 1 1 0; min-height: 0; overflow: auto; padding: 8px 12px; border-radius: 0 0 var(--radio) var(--radio); }
 .visual-titulo { flex: 1 1 140px; min-width: 0; }
 .visual-subtitulo { margin: 2px 0 0; font-size: 11.5px; color: var(--s-texto-suave); }
+.visual-titulo .selector-segmentos { display: flex; width: max-content; max-width: 100%; margin-top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+.visual-titulo .selector-segmentos button { flex: none; white-space: nowrap; }
+/* La gráfica de evolución lleva el filo y el realce naranja de las tarjetas. */
+.caja > .visual-combinado { background: radial-gradient(320px 120px at 100% 0%, var(--s-tile-realce), transparent 70%), var(--s-superficie); border-color: var(--s-tile-borde); border-top: 3px solid var(--s-tile-filo); }
+.caja > .visual-combinado .visual-cab { border-bottom: 0; }
+.caja > .visual-anillos .visual-cuerpo { padding-top: 12px; }
 .boton-titulo { max-width: 100%; padding: 0; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; background: none; color: inherit; border: 0; }
 .caja .visual.sin-titulo .visual-cab { justify-content: flex-end; min-height: 0; padding: 0 6px; border: 0; }
 .caja .visual.sin-titulo .visual-titulo { flex: 0; }

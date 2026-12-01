@@ -51,6 +51,42 @@ Una relación inválida **no se usa** (la consulta que la necesita da un error q
 
 ## Lenguaje de expresiones
 
+### En español
+
+Las fórmulas se escriben en español. Mayúsculas y tildes dan igual, y los nombres de abajo (los de DAX) se siguen admitiendo, así que las medidas de antes funcionan igual:
+
+```
+suma(Ventas[Importe]) / suma(Metas[Meta])                 ← «/» nunca falla: si el divisor es 0 o está vacío, el resultado queda vacío
+suma(Ventas[Importe], Agentes[Equipo] = "Norte")          ← las condiciones van detrás, dentro de la propia suma
+filas(Llamadas, Llamadas[Canal] en {"Web", "Chat"})
+calcular([Importe], sin_filtrar(Agentes))                 ← una medida con condiciones, o sin algunos filtros
+si([Cumplimiento] >= [Meta], "Sí", "No")                  ← y, o, no, verdadero, falso
+```
+
+| Español | Equivale a | Español | Equivale a |
+|---|---|---|---|
+| suma, promedio, minimo, maximo | SUM, AVERAGE, MIN, MAX | si, segun, y, o, no | IF, SWITCH, AND, OR, NOT |
+| contar, distintos, filas | COUNT, DISTINCTCOUNT, COUNTROWS | es_vacio, vacio, si_vacio | ISBLANK, BLANK, COALESCE |
+| calcular, sin_filtrar, quitar_filtros | CALCULATE, ALL, REMOVEFILTERS | redondear, entero, abs, raiz, potencia, residuo | ROUND, INT, ABS, SQRT, POWER, MOD |
+| dividir (con valor si el divisor es 0) | DIVIDE | redondear_abajo, redondear_arriba | FLOOR, CEILING |
+| concatenar, texto, valor, largo | CONCAT, TOTEXT, VALUE, LEN | mayusculas, minusculas, recortar, sustituir, contiene | UPPER, LOWER, TRIM, SUBSTITUTE, CONTAINSSTRING |
+| izquierda, derecha, extraer | LEFT, RIGHT, MID | año, mes, dia, trimestre, semana, dia_semana, fecha | YEAR, MONTH, DAY, QUARTER, WEEKNUM, WEEKDAY, DATE |
+| diferencia_fechas, inicio_de (unidades "dia", "mes", "año"…) | DATEDIFF, STARTOF | `en {…}` | `IN {…}` |
+
+La tabla de equivalencias está en `FuncionesEspanol.cs` (motor) y en `medidas/espanol.ts` (pantalla). Las medidas escritas en DAX se enseñan traducidas.
+
+**Parámetros:** un modelo puede tener parámetros numéricos (`parametros`: nombre, mínimo, máximo, paso, valor inicial y formato). Una medida los usa como `[Nombre]`, también como valor de una condición (`suma(V[Importe], V[Importe] > [Corte])`). Cada consulta puede llevar el valor elegido (`parametros` en la consulta); fuera del intervalo se queda en el borde.
+
+**Constructor:** en la vista Medidas, «Elegir» construye la fórmula sin escribir:
+- una operación y un campo («Suma de» + Id · Roles), una medida, un número o un parámetro;
+- condiciones («solo donde» campo = / ≠ / > / ≥ / < / ≤ / es uno de, con el valor elegido de la lista o un parámetro) y «sin filtrar por» una tabla;
+- otros cálculos unidos con ÷ × + −, de izquierda a derecha;
+- o «Si… entonces… si no…».
+
+Si una fórmula no tiene una forma que el constructor sepa mostrar, se edita en «Escribir a mano».
+
+### Funciones (nombres internos)
+
 Se usa en columnas calculadas, condiciones y medidas. Es un lenguaje **propio con lista cerrada de funciones**: cualquier otro nombre es un error,
 así que una fórmula no puede introducir SQL. Referencias: `Tabla[Columna]`, `'Mi tabla'[Columna]`, `[Medida]` (o `[Columna]` en una columna calculada).
 Texto entre comillas dobles; operadores `+ - * / % &` (concatenar), `= <> < <= > >=`, `AND OR NOT`, `IN {…}`.
@@ -87,5 +123,29 @@ y reinician por las demás.
 ### Fuera de esta versión (dicho de antemano)
 
 `SUMX`/iteradores, funciones de inteligencia de tiempo (mismo periodo del año anterior, acumulado del año…), `FILTER`, `VALUES`, `KEEPFILTERS`,
-relaciones muchos-a-muchos, seguridad por filas, jerarquías con exploración (se guardan en el modelo; la navegación llega con los visuales) y autocompletado
-del editor (hay selectores para insertar campos, medidas y funciones).
+filtrar a través de relaciones muchos-a-muchos (se guardan y se validan, pero las consultas no las recorren), jerarquías con exploración
+(se guardan en el modelo; la navegación llega con los visuales) y autocompletado del editor (hay selectores para insertar campos, medidas y funciones).
+
+## Vistas del modelo
+
+Barra lateral con un icono por vista: Informe y, separadas, las tres vistas del modelo de datos.
+
+- **Tablas.** Las tablas a la izquierda; al pulsar una, sus primeras 200 filas. Doble clic en el nombre de una columna para renombrarla.
+  «Transformar…» abre los pasos de la tabla (filtrar, tipos, combinar…).
+- **Relaciones.** Solo el diagrama. Al pulsar una línea se abre encima una ficha con la cardinalidad («Roles (1) → RolModulos (∗)»), si es
+  correcta según **todas** las filas cargadas y las cuatro opciones (∗:1, 1:∗, 1:1, ∗:∗) para cambiarla; las que contradicen los datos salen
+  tachadas y explican por qué. Al soltar una columna sobre otra, la misma ficha propone la cardinalidad detectada y la crea al confirmar.
+  La línea se pone en rojo si la cardinalidad no cuadra con los datos. Las muchos-a-muchos se guardan pero no filtran.
+- **Medidas.** Los nombres a la izquierda y, en el centro, cómo se calcula dicho de forma sencilla:
+  `DIVIDE(SUM(Ventas[Importe]), SUM(Metas[Meta]), 0)` se ve como «Suma de Importe ÷ Suma de Meta (si el divisor es 0: 0)», con una frase de qué
+  hace. El editor de la fórmula colorea cálculos (azul), campos (naranja), medidas, textos y números; propone funciones, campos y medidas mientras
+  se escribe (Intro o Tab completa, Ctrl+Espacio abre la lista), enseña la estructura y un ejemplo de la función en la que está el cursor, avisa de
+  paréntesis o corchetes sin cerrar y valida con el servidor. Intro (con la lista cerrada) termina la medida; Mayús+Intro hace salto de línea.
+  Debajo hay ejemplos para empezar hechos con columnas del propio modelo.
+
+Renombrar una tabla (doble clic en su nombre en el diagrama) o una columna cambia el nombre del modelo, no el de la fuente, y actualiza
+relaciones, medidas, jerarquías, calendarios, pasos, reglas de filas (nombre de tabla) y campos del informe. Al guardar, los datos en memoria
+toman el nombre nuevo sin volver a leer el origen. Ctrl+Z en el diagrama deshace el último cambio sin guardar.
+
+La definición también admite tablas unificadas (`unificacion`: combinación INNER, LEFT, RIGHT, FULL o UNION de dos tablas del modelo, que se
+cargan después de ellas); el motor las carga y valida, aunque ya no hay una pantalla para crearlas.

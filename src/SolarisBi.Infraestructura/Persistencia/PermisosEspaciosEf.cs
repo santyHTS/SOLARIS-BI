@@ -25,6 +25,18 @@ public sealed class PermisosEspaciosEf(BiContexto db) : IPermisosEspacios
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
 
+    public async Task<RolEspacio?> RolEnModeloAsync(int usuarioId, TipoRecurso tipo, int recurso, CancellationToken ct)
+    {
+        var modelo = tipo switch
+        {
+            TipoRecurso.Modelo => recurso,
+            TipoRecurso.Informe => await db.Informes.IgnoreQueryFilters().Where(i => i.Id == recurso).Select(i => (int?)i.ModeloId).SingleOrDefaultAsync(ct),
+            _ => null
+        };
+        if (modelo is null) return null;
+        return await db.AccesosModelo.Where(a => a.ModeloId == modelo && a.UsuarioId == usuarioId).Select(a => (RolEspacio?)a.Rol).SingleOrDefaultAsync(ct);
+    }
+
     private static Task<int?> Buscar<T>(DbSet<T> tabla, int id, CancellationToken ct) where T : class, IRecursoEspacio =>
         tabla.Where(e => EF.Property<int>(e, "Id") == id)
             .Select(e => (int?)e.EspacioId).SingleOrDefaultAsync(ct);

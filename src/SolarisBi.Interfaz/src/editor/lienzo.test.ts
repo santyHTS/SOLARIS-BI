@@ -196,15 +196,15 @@ describe("crear medidas", () => {
 
   it("una división se arma con dos medidas o columnas numéricas", () => {
     const a = { ...asistenteVacio(), operacion: "division" as const, numerador: "m:Utilidad", denominador: "m:Ventas" };
-    expect(construirFormula(a, lista)).toBe("DIVIDE([Utilidad], [Ventas])");
+    expect(construirFormula(a, lista)).toBe("[Utilidad] / [Ventas]");
     expect(nombreSugerido(a, lista)).toBe("Utilidad entre Ventas");
-    expect(construirFormula({ ...a, denominador: "c:V[Importe]" }, lista)).toBe("DIVIDE([Utilidad], SUM(V[Importe]))");
+    expect(construirFormula({ ...a, denominador: "c:V[Importe]" }, lista)).toBe("[Utilidad] / suma(V[Importe])");
     expect(construirFormula({ ...a, denominador: "" }, lista)).toBeNull();
     expect(lista.some(o => o.valor === "c:V[zona]")).toBe(false);
   });
-  it("las demás operaciones usan su función, con comillas y corchetes bien puestos", () => {
-    expect(construirFormula({ ...asistenteVacio(), columna: "V[Importe]" }, lista)).toBe("SUM(V[Importe])");
-    expect(construirFormula({ ...asistenteVacio(), operacion: "filas", tabla: "Mis ventas" }, lista)).toBe("COUNTROWS('Mis ventas')");
+  it("las demás operaciones usan su función en español, con comillas y corchetes bien puestos", () => {
+    expect(construirFormula({ ...asistenteVacio(), columna: "V[Importe]" }, lista)).toBe("suma(V[Importe])");
+    expect(construirFormula({ ...asistenteVacio(), operacion: "filas", tabla: "Mis ventas" }, lista)).toBe("filas('Mis ventas')");
     expect(referenciaCampo("L'a[col]x]")).toBe("'L''a'[col]]x]");
   });
   it("avisa de un nombre que no vale", () => {

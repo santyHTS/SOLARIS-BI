@@ -22,7 +22,8 @@ const TABLA: Tamano = { w: 60, h: 66, minW: 16, minH: 22 };
 /** Tamaño con el que aparece cada tipo y el mínimo al que se puede reducir. */
 export const TAMANOS: Record<TipoVisual, Tamano> = {
   tarjeta: { w: 12, h: 17, minW: 8, minH: 11 },
-  medidor: { w: 20, h: 36, minW: 12, minH: 24 },
+  medidor: { w: 20, h: 42, minW: 12, minH: 24 },
+  anillos: { w: 40, h: 46, minW: 12, minH: 20 },
   columnas: GRAFICA, barras: GRAFICA, lineas: GRAFICA, areas: GRAFICA, combinado: GRAFICA, circular: GRAFICA,
   dispersion: GRAFICA, treemap: GRAFICA, embudo: GRAFICA, cascada: GRAFICA,
   tabla: TABLA, matriz: TABLA,

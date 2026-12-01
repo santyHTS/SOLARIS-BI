@@ -9,12 +9,13 @@ using SolarisBi.Infraestructura.Persistencia;
 
 namespace SolarisBi.Infraestructura.Motor;
 
+/// <summary>Un modelo en la lista. «Rol» es con el que lo abre quien mira: Propietario (del espacio), Editor o Lector.</summary>
 public record ModeloResumen(int Id, string Nombre, int Version, int IntervaloMinutos, DateTime Actualizado,
-    DateTime? UltimaActualizacion, string UltimoEstado, string UltimoMensaje, bool Cargado, int Tablas, int Medidas);
+    DateTime? UltimaActualizacion, string UltimoEstado, string UltimoMensaje, bool Cargado, int Tablas, int Medidas, RolEspacio Rol);
 
 public record ModeloCompleto(int Id, string Nombre, int Version, int IntervaloMinutos, DefinicionModelo Definicion);
 
-public record DatosModelo(string Nombre, DefinicionModelo? Definicion, int? IntervaloMinutos, int? Version);
+public record DatosModelo(string Nombre, DefinicionModelo? Definicion, int? IntervaloMinutos, int? Version, List<RenombreModelo>? Renombres = null);
 
 public record CatalogoTabla(string Nombre, bool Cargada, long Filas, bool Truncada, List<ColumnaCatalogo> Columnas, List<string> Avisos);
 
@@ -44,14 +45,22 @@ public class ServicioModelos : IConsultasModelo
 
     public async Task<IReadOnlyList<ModeloResumen>> ListarAsync()
     {
+        var persona = _db.UsuarioId;
+        var todo = persona is null || _db.Administrador;
         var todos = await _db.Modelos.AsNoTracking().OrderBy(m => m.Nombre)
-            .Select(m => new { Modelo = m, Restringido = _db.ReglasFilas.Any(r => r.ModeloId == m.Id && r.Activa) }).ToListAsync();
+            .Select(m => new
+            {
+                Modelo = m, Restringido = _db.ReglasFilas.Any(r => r.ModeloId == m.Id && r.Activa),
+                Propietario = todo || _db.Miembros.Any(x => x.EspacioId == m.EspacioId && x.UsuarioId == persona && x.Rol == RolEspacio.Propietario),
+                Acceso = _db.AccesosModelo.Where(a => a.ModeloId == m.Id && a.UsuarioId == persona).Select(a => (RolEspacio?)a.Rol).FirstOrDefault()
+            }).ToListAsync();
         return todos.Select(x =>
         {
             var m = x.Modelo;
             var d = Leer(m);
             return new ModeloResumen(m.Id, m.Nombre, m.Version, m.IntervaloMinutos, m.Actualizado, m.UltimaActualizacion,
-                m.UltimoEstado, x.Restringido ? "" : m.UltimoMensaje, _motor.Estado(m.Id) is not null, d.Tablas.Count, d.Medidas.Count);
+                m.UltimoEstado, x.Restringido ? "" : m.UltimoMensaje, _motor.Estado(m.Id) is not null, d.Tablas.Count, d.Medidas.Count,
+                x.Propietario ? RolEspacio.Propietario : x.Acceso ?? RolEspacio.Lector);
         }).ToList();
     }
 
@@ -75,6 +84,12 @@ public class ServicioModelos : IConsultasModelo
         _db.Auditoria.Add(new RegistroAuditoria { Usuario = usuario, Accion = "crear-modelo", Detalle = nombre });
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException) { throw new ErrorValidacion("Ya existe un modelo con ese nombre."); }
+        // Quien lo crea lo edita; el resto solo lo verá cuando se le dé acceso a este informe.
+        if (usuarioId is { } creador)
+        {
+            _db.AccesosModelo.Add(new AccesoModelo { ModeloId = m.Id, UsuarioId = creador, Rol = RolEspacio.Editor });
+            await _db.SaveChangesAsync();
+        }
         return new ModeloCompleto(m.Id, m.Nombre, m.Version, m.IntervaloMinutos, def);
     }
 
@@ -95,8 +110,15 @@ public class ServicioModelos : IConsultasModelo
         if (d.IntervaloMinutos is { } iv) m.IntervaloMinutos = Intervalo(iv);
         m.Version++; m.Actualizado = DateTime.UtcNow;
         _db.Auditoria.Add(new RegistroAuditoria { Usuario = usuario, Accion = "guardar-modelo", Detalle = $"{m.Nombre} v{m.Version}" });
+        List<RenombreModelo> renombres = d.Definicion is null ? new() : (d.Renombres ?? new()).Where(r => r.Tipo is "tabla" or "columna").Take(500).ToList();
+        // Las reglas de seguridad por filas guardan el nombre de su tabla: siguen a la tabla si cambia de nombre.
+        foreach (var r in renombres.Where(r => r.Tipo == "tabla"))
+            foreach (var regla in await _db.ReglasFilas.Where(x => x.ModeloId == id).ToListAsync())
+                if (regla.Tabla.Equals(r.De, StringComparison.OrdinalIgnoreCase)) regla.Tabla = r.A.Trim();
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException) { throw new ErrorValidacion("Ya existe un modelo con ese nombre."); }
+        // Los datos en memoria toman los nombres nuevos al momento, sin volver a leer los orígenes.
+        await _motor.AplicarRenombresAsync(id, renombres);
         return new ModeloCompleto(m.Id, m.Nombre, m.Version, m.IntervaloMinutos, Leer(m));
     }
 
@@ -136,7 +158,18 @@ public class ServicioModelos : IConsultasModelo
         {
             try { MotorDatos.ValidarNombreTabla(t.Nombre); } catch (ErrorModelo e) { problemas.Add(e.Message); continue; }
             if (!nombres.Add(t.Nombre.Trim())) problemas.Add($"La tabla «{t.Nombre}» está repetida.");
-            if (t.Origen is null == (t.Calendario is null)) problemas.Add($"La tabla «{t.Nombre}» debe tener un origen de datos o ser un calendario (una de las dos cosas).");
+            if ((t.Origen is null ? 0 : 1) + (t.Calendario is null ? 0 : 1) + (t.Unificacion is null ? 0 : 1) != 1)
+                problemas.Add($"La tabla «{t.Nombre}» debe tener un origen de datos, ser un calendario o ser una unificación (solo una de las tres cosas).");
+            if (t.Unificacion is { } u)
+            {
+                if (!CompiladorUnificacion.Tipos.Contains(u.Tipo)) problemas.Add($"La tabla unificada «{t.Nombre}» tiene un tipo desconocido («{u.Tipo}»).");
+                foreach (var o in new[] { u.Principal, u.Secundaria })
+                    if (string.IsNullOrWhiteSpace(o) || !def.Tablas.Any(x => x != t && x.Nombre.Trim().Equals(o.Trim(), StringComparison.OrdinalIgnoreCase)))
+                        problemas.Add($"La tabla unificada «{t.Nombre}» usa la tabla «{o}», que no existe en el modelo.");
+                if (u.Tipo != "anexar" && u.Claves.Count == 0) problemas.Add($"La tabla unificada «{t.Nombre}» no indica por qué columnas se combinan las tablas.");
+            }
+            if (t.Descripcion is { Length: > 2000 } || t.DescripcionColumnas?.Values.Any(v => v.Length > 2000) == true || t.DescripcionColumnas?.Count > 1000)
+                problemas.Add($"Las descripciones de la tabla «{t.Nombre}» son demasiado largas.");
             if (t.Origen is not null && !conexiones.Contains(t.Origen.ConexionId)) problemas.Add($"La tabla «{t.Nombre}» usa una conexión inexistente o sin aprobación vigente.");
             if (t.Origen is not null && string.IsNullOrWhiteSpace(t.Origen.Nombre)) problemas.Add($"La tabla «{t.Nombre}» no indica qué tabla o archivo leer.");
             if (t.Posicion is { } p && (p.X is < 0 or > 20_000 || p.Y is < 0 or > 20_000))
@@ -156,7 +189,21 @@ public class ServicioModelos : IConsultasModelo
             if (nombres.Contains(m.Nombre.Trim())) problemas.Add($"La medida «{m.Nombre}» tiene el mismo nombre que una tabla.");
             if (m.Formato is not ("numero" or "entero" or "porcentaje" or "moneda")) problemas.Add($"La medida «{m.Nombre}» tiene un formato desconocido.");
         }
-        // Sintaxis de las medidas (sin datos): funciones, paréntesis, referencias a otras medidas
+        var parametros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (def.Parametros.Count > 50) problemas.Add("Demasiados parámetros (máx. 50).");
+        foreach (var p in def.Parametros)
+        {
+            if (string.IsNullOrWhiteSpace(p.Nombre) || p.Nombre.Length > 80 || p.Nombre.Any(c => c is '[' or ']'))
+                { problemas.Add($"El nombre de parámetro «{p.Nombre}» no es válido (1-80 caracteres, sin corchetes)."); continue; }
+            if (!parametros.Add(p.Nombre.Trim())) problemas.Add($"El parámetro «{p.Nombre}» está repetido.");
+            if (medidas.Contains(p.Nombre.Trim()) || nombres.Contains(p.Nombre.Trim()))
+                problemas.Add($"El parámetro «{p.Nombre}» se llama igual que una medida o una tabla.");
+            if (!new[] { p.Minimo, p.Maximo, p.Paso, p.Valor }.All(double.IsFinite) || p.Minimo >= p.Maximo || p.Paso <= 0 || p.Paso > p.Maximo - p.Minimo)
+                problemas.Add($"El parámetro «{p.Nombre}» necesita un mínimo menor que el máximo y un paso mayor que cero que quepa entre los dos.");
+            else if (p.Valor < p.Minimo || p.Valor > p.Maximo) problemas.Add($"El valor inicial del parámetro «{p.Nombre}» tiene que estar entre su mínimo y su máximo.");
+            if (p.Formato is not ("numero" or "entero" or "porcentaje" or "moneda")) problemas.Add($"El parámetro «{p.Nombre}» tiene un formato desconocido.");
+        }
+        // Sintaxis de las medidas (sin datos): funciones, paréntesis, referencias a otras medidas y parámetros
         var cb = new ConstructorConsultas(def, null);
         foreach (var m in def.Medidas.Where(m => !string.IsNullOrWhiteSpace(m.Nombre)))
             try { cb.Validar(m.Expresion, m.Nombre); }
@@ -167,6 +214,8 @@ public class ServicioModelos : IConsultasModelo
                 problemas.Add("Hay una relación con campos vacíos.");
             else if (!nombres.Contains(r.DesdeTabla.Trim()) || !nombres.Contains(r.HaciaTabla.Trim()))
                 problemas.Add($"La relación {r.DesdeTabla}[{r.DesdeColumna}] → {r.HaciaTabla}[{r.HaciaColumna}] usa una tabla que no existe en el modelo.");
+            else if (r.Cardinalidad is not ("muchos-uno" or "uno-uno" or "muchos-muchos"))
+                problemas.Add($"La relación {r.DesdeTabla}[{r.DesdeColumna}] → {r.HaciaTabla}[{r.HaciaColumna}] tiene una cardinalidad desconocida («{r.Cardinalidad}»).");
         }
         if (problemas.Count > 0) throw new ErrorValidacion(string.Join("\n", problemas.Take(20)));
     }
@@ -228,6 +277,40 @@ public class ServicioModelos : IConsultasModelo
         var m = await ObtenerAsync(id) ?? throw new ErrorValidacion("El modelo no existe.");
         if (await TieneReglasAsync(id)) return [];
         return await _motor.SugerirRelacionesAsync(id, m.Definicion, ct);
+    }
+
+    /// <summary>Con seguridad por filas, solo quien administra el modelo puede ver estadísticas de todos los datos.</summary>
+    private async Task ExigirDatosCompletosAsync(int id, CancellationToken ct)
+    {
+        if (_permisos is not null && await TieneReglasAsync(id))
+            await _permisos.ExigirRecursoAsync(TipoRecurso.Modelo, id, AccionEspacio.Administrar, ct);
+    }
+
+    public async Task<AnalisisRelacion> AnalizarRelacionAsync(int id, PeticionAnalisisRelacion p, CancellationToken ct)
+    {
+        _ = await ObtenerAsync(id) ?? throw new ErrorValidacion("El modelo no existe.");
+        await ExigirDatosCompletosAsync(id, ct);
+        await ExigirOrigenesCargadosAsync(id, ct);
+        return await _motor.AnalizarRelacionAsync(id, p.DesdeTabla ?? "", p.DesdeColumna ?? "", p.HaciaTabla ?? "", p.HaciaColumna ?? "", ct);
+    }
+
+    public async Task<MuestraTabla> MuestraTablaAsync(int id, string tabla, int filas, CancellationToken ct)
+    {
+        var m = await ObtenerAsync(id) ?? throw new ErrorValidacion("El modelo no existe.");
+        await ExigirOrigenesCargadosAsync(id, ct);
+        var acceso = _filas is null ? null : await _filas.EvaluarAsync(id, null, false, ct);
+        if (acceso is null) return await _motor.MuestraAsync(id, tabla, filas, ct);
+        // Con reglas por filas, cada persona ve solo sus filas (y no el total de la tabla).
+        var v = await _motor.PrevisualizarFilasAsync(id, m.Definicion, tabla, acceso, ct);
+        return new MuestraTabla(v.Columnas, v.Filas.Take(Math.Clamp(filas, 1, 100)).ToList(), v.TotalMuestra, false, null);
+    }
+
+    public async Task<VistaUnificacion> PrevisualizarUnificacionAsync(int id, UnificacionTablas u, CancellationToken ct)
+    {
+        _ = await ObtenerAsync(id) ?? throw new ErrorValidacion("El modelo no existe.");
+        await ExigirDatosCompletosAsync(id, ct);
+        await ExigirOrigenesCargadosAsync(id, ct);
+        return await _motor.PrevisualizarUnificacionAsync(id, u, ct);
     }
 
     public async Task<Catalogo?> CatalogoAsync(int id)

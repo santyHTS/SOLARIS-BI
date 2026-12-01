@@ -22,12 +22,30 @@ public sealed class ConstructorConsultas
     readonly DefinicionModelo _def;
     readonly EstadoModelo? _estado;
     readonly Dictionary<string, Medida> _medidas;
+    readonly Dictionary<string, Parametro> _parametros;
+    /// <summary>El valor de cada parámetro en esta consulta (el elegido en el informe, dentro de su intervalo, o el inicial).</summary>
+    Dictionary<string, double> _valores;
 
     public ConstructorConsultas(DefinicionModelo def, EstadoModelo? estado)
     {
         _def = def; _estado = estado;
         _medidas = def.Medidas.GroupBy(m => m.Nombre, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        _parametros = (def.Parametros ?? new()).Where(p => !_medidas.ContainsKey(p.Nombre))
+            .GroupBy(p => p.Nombre, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        _valores = ValoresDe(null);
     }
+
+    /// <summary>Lo elegido en el informe se ajusta al intervalo del parámetro; lo que no llega, o no es un número, toma el valor inicial.</summary>
+    Dictionary<string, double> ValoresDe(Dictionary<string, double>? elegidos) =>
+        _parametros.Values.ToDictionary(p => p.Nombre, p =>
+        {
+            var v = elegidos is not null && elegidos.FirstOrDefault(e => e.Key.Equals(p.Nombre, StringComparison.OrdinalIgnoreCase)) is { Key: not null } e
+                && double.IsFinite(e.Value) ? e.Value : p.Valor;
+            return Math.Clamp(v, Math.Min(p.Minimo, p.Maximo), Math.Max(p.Minimo, p.Maximo));
+        }, StringComparer.OrdinalIgnoreCase);
+
+    bool EsParametro(string nombre) => !_medidas.ContainsKey(nombre) && _parametros.ContainsKey(nombre);
+    static string Literal(double v) => v < 0 ? $"({v.ToString("R", CultureInfo.InvariantCulture)})" : v.ToString("R", CultureInfo.InvariantCulture);
 
     // ---------- tipos internos ----------
     abstract record Mod;
@@ -141,7 +159,8 @@ public sealed class ConstructorConsultas
         for (int i = 0; i < _def.Relaciones.Count; i++)
         {
             var rel = _def.Relaciones[i];
-            if (!rel.Activa) continue;
+            // Una relación muchos-muchos no se recorre: unir por ella multiplicaría las filas y los totales.
+            if (!rel.Activa || rel.Cardinalidad == "muchos-muchos") continue;
             string d, h;
             try { d = NombreTabla(rel.DesdeTabla); h = NombreTabla(rel.HaciaTabla); } catch (ErrorModelo) { continue; }
             r.Add(new Arista(d, h, rel.DesdeColumna, rel.HaciaColumna, i));
@@ -170,14 +189,21 @@ public sealed class ConstructorConsultas
         {
             if (enCamino.Contains(n)) continue;
             if (!padre.ContainsKey(n))
-                throw new ErrorModelo($"No hay una relación activa que lleve de «{t0}» a «{n}». Cree la relación en el modelo (o actívela).");
+            {
+                var muchos = _def.Relaciones.FirstOrDefault(r => r.Activa && r.Cardinalidad == "muchos-muchos" &&
+                    (r.DesdeTabla.Equals(n, StringComparison.OrdinalIgnoreCase) || r.HaciaTabla.Equals(n, StringComparison.OrdinalIgnoreCase)));
+                throw new ErrorModelo(muchos is null
+                    ? $"No hay una relación activa que lleve de «{t0}» a «{n}». Cree la relación en el modelo (o actívela)."
+                    : $"No hay una relación que lleve de «{t0}» a «{n}» y se pueda usar para filtrar: {muchos.DesdeTabla}[{muchos.DesdeColumna}] → " +
+                      $"{muchos.HaciaTabla}[{muchos.HaciaColumna}] es muchos a muchos. Use una tabla puente o unifique las tablas.");
+            }
             var camino = new Stack<Arista>();
             for (var t = n; !t.Equals(t0, StringComparison.OrdinalIgnoreCase); t = padre[t].De) camino.Push(padre[t]);
             foreach (var a in camino)
             {
                 if (enCamino.Add(a.A))
                 {
-                    var est = _estado!.Relaciones.ElementAtOrDefault(a.Rel);
+                    var est = _estado!.RelacionDe(_def.Relaciones[a.Rel]) ?? _estado.Relaciones.ElementAtOrDefault(a.Rel);
                     if (est is { Valida: false })
                         throw new ErrorModelo($"La relación {a.De}[{a.ColDe}] → {a.A}[{a.ColA}] no es válida: {est.Mensaje}");
                     usadas.Add(a);
@@ -210,7 +236,7 @@ public sealed class ConstructorConsultas
     string CompilarMedida(Nodo n, List<Mod> ctx, Stack<string> pila)
     {
         var comp = new CompiladorFila(
-            col => throw new ErrorModelo($"{col.Tabla}[{col.Nombre}] debe ir dentro de una agregación, por ejemplo SUM({col.Tabla}[{col.Nombre}]).", col.Pos),
+            col => throw new ErrorModelo($"{col.Tabla}[{col.Nombre}] debe ir dentro de una agregación, por ejemplo suma({col.Tabla}[{col.Nombre}]).", col.Pos),
             r => throw new ErrorModelo($"No se puede usar [{r.Nombre}] aquí.", r.Pos),
             nodo => Gancho(nodo, ctx, pila));
         return comp.Compilar(n);
@@ -220,6 +246,8 @@ public sealed class ConstructorConsultas
     {
         switch (n)
         {
+            // Un parámetro es un número: el valor elegido en el informe (o el inicial).
+            case Ref r when EsParametro(r.Nombre): return Literal(_valores[_parametros[r.Nombre].Nombre]);
             case Ref r:
             {
                 var arbol = ArbolMedida(r.Nombre, pila);
@@ -229,13 +257,13 @@ public sealed class ConstructorConsultas
             case Llamada c when Agregaciones.Contains(c.Nombre): return RegistrarAgregacion(c, ctx);
             case Llamada { Nombre: "CALCULATE" } c:
             {
-                if (c.Args.Count < 1) throw new ErrorModelo("CALCULATE necesita una expresión.", c.Pos);
+                if (c.Args.Count < 1) throw new ErrorModelo("calcular() necesita una expresión.", c.Pos);
                 var nuevos = new List<Mod>();
                 foreach (var a in c.Args.Skip(1)) ModificadoresDe(a, nuevos);
                 return CompilarMedida(c.Args[0], ctx.Concat(nuevos).ToList(), pila);
             }
             case Llamada { Nombre: "ALL" or "REMOVEFILTERS" or "FILTER" or "VALUES" } c:
-                throw new ErrorModelo($"{c.Nombre} solo puede usarse como argumento de CALCULATE.", c.Pos);
+                throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() solo puede usarse dentro de calcular() o como condición de una agregación.", c.Pos);
             default: return null;
         }
     }
@@ -245,13 +273,13 @@ public sealed class ConstructorConsultas
         switch (a)
         {
             case Llamada { Nombre: "ALL" or "REMOVEFILTERS" } c:
-                if (c.Args.Count == 0) throw new ErrorModelo($"{c.Nombre}() sin argumentos no se admite: indique una tabla o una columna.", c.Pos);
+                if (c.Args.Count == 0) throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() sin argumentos no se admite: indique una tabla o una columna.", c.Pos);
                 foreach (var x in c.Args)
                     destino.Add(x switch
                     {
                         Nombre nom => new ModTodaTabla(NombreTabla(nom.Texto)),
                         Col col => ResolverCampo(col.Tabla, col.Nombre) is var f ? new ModTodaColumna(f.Tabla, f.Col) : throw new InvalidOperationException(),
-                        _ => throw new ErrorModelo($"{c.Nombre} espera una tabla o una columna.", x.Pos)
+                        _ => throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() espera una tabla o una columna.", x.Pos)
                     });
                 break;
             case Binario { Op: "AND" } b: ModificadoresDe(b.Izq, destino); ModificadoresDe(b.Der, destino); break;
@@ -268,7 +296,7 @@ public sealed class ConstructorConsultas
                 break;
             }
             default:
-                throw new ErrorModelo("Filtro no admitido en CALCULATE. Use Tabla[Columna] = valor, Tabla[Columna] IN {…}, o ALL(tabla o columna).", a.Pos);
+                throw new ErrorModelo("Condición no admitida. Use Tabla[Columna] = valor, Tabla[Columna] en {…} o sin_filtrar(tabla o columna).", a.Pos);
         }
     }
 
@@ -280,7 +308,8 @@ public sealed class ConstructorConsultas
             Txt x => x.Valor,
             Logico x => x.Valor ? "true" : "false",
             Unario { Op: "-", E: Num x } => "-" + x.Texto,
-            _ => throw new ErrorModelo("En CALCULATE el valor del filtro debe ser un número, un texto o TRUE/FALSE.", n.Pos)
+            Ref r when EsParametro(r.Nombre) => _valores[_parametros[r.Nombre].Nombre].ToString("R", CultureInfo.InvariantCulture),
+            _ => throw new ErrorModelo("El valor de una condición debe ser un número, un texto, verdadero/falso o un parámetro.", n.Pos)
         };
         return Tipado(c.Tipo, texto, $"«{c.Tabla}[{c.Col}]»");
     }
@@ -289,21 +318,21 @@ public sealed class ConstructorConsultas
     {
         string func = c.Nombre == "AVG" ? "AVERAGE" : c.Nombre;
         string tabla; string? col = null;
-        if (c.Args.Count != 1) throw new ErrorModelo($"{c.Nombre} necesita exactamente un argumento.", c.Pos);
+        if (c.Args.Count != 1) throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() necesita la columna (y, si se quiere, condiciones detrás).", c.Pos);
         if (func == "COUNTROWS")
         {
             tabla = c.Args[0] switch
             {
                 Nombre n => NombreTabla(n.Texto),
-                _ => throw new ErrorModelo("COUNTROWS espera una tabla, por ejemplo COUNTROWS(Ventas).", c.Pos)
+                _ => throw new ErrorModelo("filas() espera una tabla, por ejemplo filas(Ventas).", c.Pos)
             };
         }
         else
         {
-            if (c.Args[0] is not Col cc) throw new ErrorModelo($"{c.Nombre} espera una columna, por ejemplo {c.Nombre}(Ventas[Importe]).", c.Args[0].Pos);
+            if (c.Args[0] is not Col cc) throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() espera una columna, por ejemplo {FuncionesEspanol.Espanol(c.Nombre)}(Ventas[Importe]).", c.Args[0].Pos);
             var f = ResolverCampo(cc.Tabla, cc.Nombre);
             if (func is "SUM" or "AVERAGE" && !Numerico(f.Tipo))
-                throw new ErrorModelo($"{c.Nombre} necesita una columna numérica y {f.Tabla}[{f.Col}] es {f.Tipo}. Conviértala con el paso «tipo» de la tabla.", cc.Pos);
+                throw new ErrorModelo($"{FuncionesEspanol.Espanol(c.Nombre)}() necesita una columna numérica y {f.Tabla}[{f.Col}] es {f.Tipo}. Conviértala con el paso «Cambiar tipo» de la tabla.", cc.Pos);
             tabla = f.Tabla; col = f.Col;
         }
         var clave = $"{func}|{tabla}|{col}|{string.Join(";", ctx.Select(Describir))}";
@@ -379,6 +408,7 @@ public sealed class ConstructorConsultas
     public PlanConsulta Construir(ConsultaModelo q)
     {
         _dims = new(); _filtros = new(); _bloques.Clear(); _ps.Clear();
+        _valores = ValoresDe(q.Parametros);
 
         // Dimensiones y filtros
         foreach (var d in q.Dimensiones)
@@ -533,10 +563,11 @@ public sealed class ConstructorConsultas
         {
             case Llamada c:
                 if (!Agregaciones.Contains(c.Nombre) && c.Nombre is not ("CALCULATE" or "ALL" or "REMOVEFILTERS") && !CompiladorFila.FuncionesFila.Contains(c.Nombre))
-                    throw new ErrorModelo($"La función «{c.Nombre}» no existe.", c.Pos);
+                    throw new ErrorModelo($"La función «{FuncionesEspanol.Espanol(c.Nombre)}» no existe.", c.Pos);
                 foreach (var a in c.Args) ValidarSinDatos(a);
                 break;
-            case Ref r when !_medidas.ContainsKey(r.Nombre): throw new ErrorModelo($"La medida [{r.Nombre}] no existe.", r.Pos);
+            case Ref r when !_medidas.ContainsKey(r.Nombre) && !_parametros.ContainsKey(r.Nombre):
+                throw new ErrorModelo($"La medida o el parámetro [{r.Nombre}] no existe.", r.Pos);
             case Binario b: ValidarSinDatos(b.Izq); ValidarSinDatos(b.Der); break;
             case Unario u: ValidarSinDatos(u.E); break;
             case EnLista e: ValidarSinDatos(e.E); foreach (var i in e.Items) ValidarSinDatos(i); break;

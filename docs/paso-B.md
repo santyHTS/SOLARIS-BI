@@ -8,6 +8,22 @@
 - Las cargas programadas verifican las conexiones del espacio del modelo y los permisos de los orígenes compartidos. El motor restringe el acceso a una carga previa si se revoca el origen compartido.
 - La auditoría registra las altas y cambios de miembros, los cambios de reglas y atributos, las simulaciones de perfil y la omisión explícita de reglas por un administrador.
 
+### Acceso por informe (Editor o Lector)
+
+- El acceso se da a cada informe (modelo), no al espacio entero. Los propietarios del espacio y el administrador lo ven todo. El resto necesita una entrada en `AccesosModelo` para ese modelo, con rol **Editor** (lo cambia) o **Lector** (solo lo ve publicado). Sin entrada, el modelo y su informe no aparecen y por ID responden 404.
+- Quien crea un modelo queda como Editor de ese modelo. En el editor, el botón **Acceso** (solo propietario) elige la cuenta de una lista desplegable con búsqueda. La lista sale de `IDirectorioCuentas`, que de momento devuelve las cuentas de SOLARIS BI sin las de sistema. Para usar otro directorio basta con registrar otra implementación en `Program.cs`. Dar acceso a alguien de fuera del espacio lo añade al espacio como Lector, y eso no le da acceso a ningún otro modelo.
+- La migración `20261201090000_AccesoPorModelo` copia a cada modelo el rol que cada miembro tenía en su espacio, así nadie pierde acceso. También deja como Editor a quien creó cada modelo.
+- El editor tiene dos vistas, **Editor** y **Publicado**. Publicado muestra el informe como lo verá un lector: páginas, filtros y exportar, sin paneles ni botones de edición. Un Lector solo tiene la vista publicada.
+
+### Aspecto del informe (como Ranking y Estilo de SOLARIS)
+
+- **Filtros:** son parte del informe. Van en la tarjeta «Filtros», a la izquierda del lienzo, igual en el editor que publicado, separados por grupos (una raya cuando cambia la tabla). Los marcados con «Dentro de Más filtros» quedan plegados. En el editor se añaden con «+ Añadir filtro», se ordenan con ↑ ↓ y, al pulsar uno, se configura en «Configuración».
+- **Editor:** Configuración y Datos van a la izquierda, plegados en una franja cada uno, y el informe ocupa el resto.
+- **Publicado:** las páginas son pestañas arriba. Hay botones **Imprimir** y **Presentar** (pantalla completa).
+- **Medidor:** lleva aguja. Debajo muestra el nombre y la cifra, y abajo un pie con la muestra («169.767 llamadas», según «Unidad del pie») y el periodo.
+- **Indicadores en anillo** (tipo nuevo, `anillos`): un anillo por medida con semáforo verde, ámbar o rojo. Los umbrales se ponen en la unidad que se ve. Bajo cada anillo puede ir una nota («peso 10 %»), y al pasar por el nombre se ve la descripción de la medida.
+- **Columnas y líneas:** por defecto, las columnas van abajo en gris como referencia. El eje se ajusta a la línea, que es suave, con degradado y sus valores en píldoras. Con **Selector de medida** aparecen botones bajo el título para cambiar la medida de la línea, y el título la añade («Evolución semanal · % Saludo»).
+
 ## Paso 6 · conexiones y archivos
 
 - Production exige `Conexiones:ServidoresPermitidos`. La aplicación revisa los hosts y sus direcciones antes de abrir cada operación de origen. Rechaza bucle local, enlace local y metadatos de nube. Las IP privadas requieren un CIDR privado explícito. Para MongoDB se comprueban los hosts iniciales, incluidos los de SRV, y se prueba la conexión directa con los hosts verificados.

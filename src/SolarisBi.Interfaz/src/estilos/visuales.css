@@ -65,6 +65,46 @@
 .medidor-fondo { fill: none; stroke: var(--s-fondo-2); stroke-width: 20; }
 .medidor-valor { fill: none; stroke: var(--s-acento); stroke-width: 20; }
 .medidor-objetivo { stroke: var(--s-texto); stroke-width: 3; }
+/* Medidor: aguja; debajo, el nombre en versalitas y la cifra; el pie, abajo del todo */
+.indicador-medidor { height: 100%; grid-template-rows: auto auto auto auto 1fr; gap: 2px; }
+.indicador-medidor .indicador-pie { align-self: end; text-align: center; }
+.medidor-aguja { stroke: var(--s-texto); stroke-width: 2.5; stroke-linecap: round; }
+.medidor-eje { fill: var(--s-texto); }
+.medidor-rotulo { margin-top: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--s-texto-suave); }
+
+/* Anillos: un indicador por medida, con el color del semáforo y su pista en el mismo tono claro */
+.anillos { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px 12px; align-content: start; }
+.anillo { display: grid; justify-items: center; gap: 4px; min-width: 0; margin: 0; text-align: center; }
+.anillo figcaption { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: var(--s-texto); }
+.anillo figcaption.con-ayuda { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.anillo svg { width: 100%; max-width: 86px; height: auto; overflow: visible; }
+.anillo-pista, .anillo-valor { fill: none; stroke-width: 10; }
+.anillo-valor { stroke-linecap: round; }
+.anillo-cifra { fill: var(--s-texto); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.anillo-unidad { fill: var(--s-texto-suave); font-size: 10px; font-weight: 600; }
+.anillo-nota { font-size: 11px; color: var(--s-texto-suave); }
+.anillo-bueno .anillo-valor { stroke: var(--s-exito); }
+.anillo-bueno .anillo-pista { stroke: var(--s-exito-fondo); }
+.anillo-medio .anillo-valor { stroke: var(--s-aviso); }
+.anillo-medio .anillo-pista { stroke: var(--s-aviso-fondo); }
+.anillo-malo .anillo-valor { stroke: var(--s-error); }
+.anillo-malo .anillo-pista { stroke: var(--s-error-fondo); }
+.anillo-neutro .anillo-valor { stroke: var(--s-acento); }
+.anillo-neutro .anillo-pista { stroke: var(--s-fondo-2); }
+
+/* Evolución: degradado bajo la línea, valores en píldoras y columnas de referencia en gris */
+.area-degradado { stroke: none; pointer-events: none; }
+.pildora { pointer-events: none; }
+.pildora rect { fill: var(--s-superficie); stroke: currentColor; stroke-width: 1.2; }
+.pildora text { fill: var(--s-texto); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.valor.valor-fondo { fill: var(--s-texto-suave); font-size: 10.5px; font-weight: 500; }
+.relleno.sn { fill: var(--s-fondo-2); }
+.barra.sn { stroke: var(--s-borde-fuerte); stroke-width: 1; }
+.tinta.sn { color: var(--s-texto-suave); }
+.tinta.s0 { color: var(--s-serie-linea-1); } .tinta.s1 { color: var(--s-serie-linea-2); } .tinta.s2 { color: var(--s-serie-linea-3); }
+.tinta.s3 { color: var(--s-serie-linea-4); } .tinta.s4 { color: var(--s-serie-linea-5); } .tinta.s5 { color: var(--s-serie-linea-6); }
+.tinta.s6 { color: var(--s-serie-7); } .tinta.s7 { color: var(--s-serie-8); } .tinta.s8 { color: var(--s-serie-9); }
+.tinta.s9 { color: var(--s-serie-10); } .tinta.s10 { color: var(--s-serie-11); } .tinta.s11 { color: var(--s-serie-12); }
 
 /* Tablas, matriz y segmentación */
 .tabla-visual td, .tabla-visual th { font-variant-numeric: tabular-nums; }

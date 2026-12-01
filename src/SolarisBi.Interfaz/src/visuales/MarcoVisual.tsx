@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { DefinicionModelo, FiltroConsulta } from "../api";
 import { descargarCsv } from "../editor/descargas";
+import { enEspanol } from "../medidas/espanol";
 import { campoCorto, rotulo } from "../editor/informe";
-import { alternativasDe, leerArrastre, ponerEn, pozosDe, visualEfectivo, type Elemento } from "../editor/pozos";
+import { alternativasDe, esSelector, leerArrastre, ponerEn, pozosDe, selectorDe, visualEfectivo, type Elemento } from "../editor/pozos";
 import { useConsulta, type Interaccion } from "./comun";
 import { alternar, consultaDe, estadoPunto, nivelDe } from "./consulta";
 import { Contenido, VerDatos } from "./Contenido";
@@ -31,7 +32,7 @@ const textoFiltro = (f: FiltroConsulta) => (f.operador === "vacio" ? `${f.campo}
 
 /** Primer pozo del visual que admite lo soltado y tiene sitio (o, si no, el primero que lo admite). */
 function alSoltarEn(v: Visual, e: Elemento): Visual {
-  const pozos = pozosDe(v.tipo).filter(p => p.clave !== "selectorCampos");
+  const pozos = pozosDe(v.tipo).filter(p => !esSelector(p));
   const candidatos = pozos.filter(p => ponerEn(v, p, e) !== v);
   const destino = candidatos.find(p => p.varios || p.leer(v).length === 0) ?? candidatos[0];
   return destino ? ponerEn(v, destino, e) : v;
@@ -50,7 +51,9 @@ export function MarcoVisual(p: Props) {
   const consulta = consultaDe(v, p.filtros, ruta);
   const datos = useConsulta(p.modeloId, consulta, p.version);
   const formatoDe = (m: string) => p.def.medidas.find(x => x.nombre === m)?.formato;
-  const expresionDe = (m: string) => p.def.medidas.find(x => x.nombre === m)?.expresion;
+  // La fórmula en español (las escritas antes en DAX se enseñan traducidas).
+  const expresionDe = (m: string) => { const e = p.def.medidas.find(x => x.nombre === m)?.expresion; return e === undefined ? undefined : enEspanol(e); };
+  const descripcionDe = (m: string) => p.def.medidas.find(x => x.nombre === m)?.descripcion ?? undefined;
   const titulo = tituloDe(v);
   const rango = esRango(v) && !!v.categorias[0];
   const esFiltro = v.tipo === "segmentacion";
@@ -111,14 +114,16 @@ export function MarcoVisual(p: Props) {
             {p.puedeEditar ? <button type="button" className="boton-titulo" aria-pressed={p.editando}>{titulo}</button> : titulo}
           </h3>
           {conTitulo && subtitulo && <p className="visual-subtitulo">{subtitulo}</p>}
+          {/* Los botones del selector, debajo del título: cambian el campo o la medida que se ve. */}
+          {alternativas.length > 0 && (
+            <div className="selector-segmentos" role="group" aria-label={`${selectorDe(p.v) === "medida" ? "Medida" : "Campo"} de «${titulo}»`}>
+              {alternativas.map((a, i) => (
+                <button key={a} type="button" title={a} aria-pressed={i === eleccion} onClick={e => { e.stopPropagation(); p.alElegirCampo(i); }}>
+                  {selectorDe(p.v) === "medida" ? a.replace(/^%\s*/, "") : rotulo(campoCorto(a))}</button>
+              ))}
+            </div>
+          )}
         </div>
-        {alternativas.length > 0 && (
-          <div className="selector-segmentos" role="group" aria-label={`Campo de «${titulo}»`}>
-            {alternativas.map((a, i) => (
-              <button key={a} type="button" title={a} aria-pressed={i === eleccion} onClick={() => p.alElegirCampo(i)}>{rotulo(campoCorto(a))}</button>
-            ))}
-          </div>
-        )}
         {esFiltro && p.puedeEditar && (
           <div className="visual-acciones">
             <button type="button" className="btn compacto" aria-label="Subir el filtro" onClick={e => { e.stopPropagation(); p.alSubir?.(-1); }}>↑</button>
@@ -160,7 +165,7 @@ export function MarcoVisual(p: Props) {
               : <Segmentacion titulo={titulo} res={datos.res} elegidos={p.elegidos} cambiar={p.alElegir} />)
           : <div className={`contenido ${datos.cargando ? "recargando" : ""}`}>
               <Contenido modeloId={p.modeloId} version={p.version} v={v} consulta={consulta} res={datos.res} ruta={ruta}
-                formatoDe={formatoDe} interaccion={interaccion} alSeleccionarVarios={variosPuntos} />
+                formatoDe={formatoDe} interaccion={interaccion} alSeleccionarVarios={variosPuntos} descripcionDe={descripcionDe} />
             </div>}
       </div>
     </article>

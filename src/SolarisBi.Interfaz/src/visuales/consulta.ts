@@ -88,6 +88,8 @@ export function consultaDe(v: Visual, filtros: FiltroConsulta[], ruta: PasoExplo
           ...(o.campoPeriodo ? [{ expresion: `MIN(${citar(o.campoPeriodo)})`, alias: "__desde" }, { expresion: `MAX(${citar(o.campoPeriodo)})`, alias: "__hasta" }] : [])],
         filtros: todos,
       }) : null;
+    case "anillos":
+      return v.valores.some(Boolean) ? base({ medidas: medidas(v.valores), filtros: todos }) : null;
     case "tabla":
       return v.categorias.length || v.valores.length ? base({
         dimensiones: v.categorias, medidas: medidas([...v.valores, o.medidaMuestra]), filtros: todos, orden,

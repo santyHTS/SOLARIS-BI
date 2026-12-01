@@ -10,12 +10,14 @@ export type Vista = {
   rutas: Record<string, PasoExploracion[]>;
   /** Por visual con selector de campo: la posición del campo elegido. */
   elecciones: Record<string, number>;
-  /** Visuales ocultados con «Tablas visibles». */
+  /** Visuales ocultados con «Qué se ve». */
   ocultos: string[];
+  /** Valor elegido para cada parámetro del modelo con su deslizador; si no está, vale el inicial. */
+  parametros: Record<string, number>;
 };
 export type EstadoLienzo = Vista & { visuales: Visual[] };
 
-export const vistaVacia = (): Vista => ({ seleccion: null, segmentos: {}, rutas: {}, elecciones: {}, ocultos: [] });
+export const vistaVacia = (): Vista => ({ seleccion: null, segmentos: {}, rutas: {}, elecciones: {}, ocultos: [], parametros: {} });
 export const lienzoVacio = (): EstadoLienzo => ({ visuales: [], ...vistaVacia() });
 
 /** Las segmentaciones van en el panel de filtros; todo lo demás, en el lienzo, donde cada uno tiene su caja. */
@@ -89,6 +91,7 @@ export function olvidar(v: Vista, id: string): Vista {
   return {
     seleccion: v.seleccion?.visualId === id ? null : v.seleccion,
     segmentos: sin(v.segmentos), rutas: sin(v.rutas), elecciones: sin(v.elecciones), ocultos: v.ocultos.filter(x => x !== id),
+    parametros: v.parametros,
   };
 }
 

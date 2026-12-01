@@ -1,0 +1,207 @@
+/* Editor del modelo: barra lateral de vistas y las vistas Tablas, Relaciones y Medidas. Solo tokens del tema. */
+.editor-con-carril { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; align-items: start; }
+.editor-vista { min-width: 0; }
+.carril-vistas { position: sticky; top: calc(var(--alto-cabecera, 52px) + 8px); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
+  background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-1); }
+.carril-vistas button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer; background: none; color: var(--s-texto-suave);
+  border: 0; border-left: 3px solid transparent; border-radius: 6px; }
+.carril-vistas button:hover { background: var(--s-fondo-2); color: var(--s-texto); }
+.carril-vistas button[aria-current="page"] { background: var(--s-acento-sutil); color: var(--s-acento); border-left-color: var(--s-acento); }
+.carril-vistas button:focus-visible { outline: 2px solid var(--s-foco-ext); }
+/* El informe arriba; las tres vistas del modelo de datos, separadas. */
+.carril-vistas button.separado { margin-top: 9px; position: relative; }
+.carril-vistas button.separado::before { content: ""; position: absolute; top: -7px; left: 6px; right: 6px; height: 1px; background: var(--s-borde); }
+/* Icono de medidas (calculadora): dos tonos como el de referencia, signos en el color del fondo. */
+.icono .casilla-a { fill: var(--s-serie-2); }
+.icono .casilla-b { fill: var(--s-serie-6); }
+.icono .casilla-c { fill: var(--s-acento); }
+.icono .suave { opacity: .45; }
+.icono .signo { fill: none; stroke: var(--s-superficie); stroke-width: 1.3; stroke-linecap: round; }
+.icono .punto { fill: var(--s-superficie); }
+
+/* Lista a la izquierda y contenido */
+.vista-lista { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; align-items: start; }
+.lista-lateral { position: sticky; top: calc(var(--alto-cabecera, 52px) + 8px); max-height: calc(100vh - 150px); overflow: auto; padding: 10px 8px;
+  background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.lista-lateral h2 { display: flex; align-items: center; gap: 6px; margin: 0 4px 8px; font-size: 13.5px; }
+.lista-lateral ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.elemento-lista { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+  background: none; color: var(--s-texto); border: 0; border-radius: 6px; }
+.elemento-lista .nombre { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elemento-lista .suave { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.elemento-lista:hover { background: var(--s-fondo-2); }
+.elemento-lista[aria-current="true"] { background: var(--s-acento-sutil); box-shadow: inset 3px 0 0 var(--s-acento); font-weight: 600; }
+.elemento-lista:focus-visible { outline: 2px solid var(--s-foco-ext); outline-offset: -2px; }
+.contenido-vista { min-width: 0; padding: 12px 14px; background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.cabecera-vista { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.cabecera-vista h2 { margin: 0; font-size: 17px; }
+.pie-vista { margin: 6px 0 0; font-size: 12px; }
+
+/* Relaciones: el diagrama y la ficha que se abre sobre la línea */
+.vista-relaciones { display: grid; gap: 6px; }
+.vista-relaciones > .aviso { margin: 0; }
+.diagrama-contenedor { position: relative; }
+.diagrama-acciones.flotantes { position: absolute; z-index: 6; right: 16px; bottom: 14px; display: flex; gap: 4px; padding: 4px; margin: 0;
+  background: var(--s-superficie); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-1); }
+.diagrama-lienzo { position: relative; }
+.ficha-flotante { position: absolute; z-index: 8; width: 292px; }
+.ficha-cardinalidad { display: grid; gap: 7px; padding: 10px 12px; font-size: 12.5px; background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte);
+  border-top: 3px solid var(--s-acento); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); }
+.ficha-titulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.ficha-titulo .cerrar { flex: none; width: 24px; height: 24px; padding: 0; font: inherit; cursor: pointer; background: none; color: var(--s-texto-suave); border: 0; border-radius: 4px; }
+.ficha-titulo .cerrar:hover { background: var(--s-fondo-2); color: var(--s-texto); }
+.ficha-cardinalidad .pastilla-estado { justify-self: start; }
+.ficha-explica { margin: 0; }
+.ficha-motivo { margin: 0; font-size: 11.5px; }
+.ficha-aviso { margin: 0; padding: 4px 8px; font-size: 11.5px; background: var(--s-aviso-fondo); border-left: 3px solid var(--s-aviso); border-radius: 4px; }
+.rotulo-opciones { display: flex; justify-content: center; gap: 6px; font-size: 11px; color: var(--s-texto-suave); }
+.opciones-cardinalidad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 2px; }
+.opciones-cardinalidad button { position: relative; padding: 7px 0; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  background: var(--s-superficie-2); color: var(--s-texto); border: 1px solid var(--s-borde-fuerte); border-radius: 6px; }
+.opciones-cardinalidad button:hover:not(:disabled) { border-color: var(--s-acento); }
+.opciones-cardinalidad button[aria-pressed="true"] { background: var(--s-acento); border-color: var(--s-acento); color: var(--s-acento-texto); }
+.opciones-cardinalidad button:disabled { cursor: not-allowed; opacity: .4; text-decoration: line-through; }
+.opciones-cardinalidad i { position: absolute; top: -7px; right: -5px; display: grid; place-items: center; width: 15px; height: 15px; font-size: 9px; font-style: normal;
+  background: var(--s-exito); color: var(--s-superficie); border-radius: 50%; }
+.ficha-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Acceso al modelo: personas con Editor o Lector */
+.acceso-modelo { display: grid; gap: 8px; max-width: 760px; margin-bottom: 10px; }
+.acceso-modelo h2 { margin: 0; }
+.acceso-modelo p { margin: 0; }
+.tabla-acceso { width: 100%; }
+.tabla-acceso select { min-width: 240px; }
+.dar-acceso { display: grid; grid-template-columns: minmax(0, 1fr) 260px auto; gap: 8px; align-items: end; }
+.dar-acceso .campo { margin: 0; }
+.dar-acceso .campo > span { font-weight: 600; }
+@media (max-width: 700px) { .dar-acceso { grid-template-columns: minmax(0, 1fr); } }
+
+/* Elegir una cuenta: lista desplegable con búsqueda escrita */
+.selector-cuenta { position: relative; }
+.selector-cuenta input { width: 100%; padding-right: 30px; }
+.selector-cuenta-abrir { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 28px; padding: 0; cursor: pointer; font-size: 13px; background: none; border: 0; color: var(--s-texto-suave); }
+.selector-cuenta-lista { position: absolute; z-index: 20; top: calc(100% + 2px); left: 0; right: 0; max-height: 240px; overflow: auto; margin: 0; padding: 3px; list-style: none;
+  background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); }
+.selector-cuenta-lista li { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; font-size: 12.5px; border-radius: 4px; cursor: pointer; }
+.selector-cuenta-lista li[aria-selected="true"] { background: var(--s-acento-sutil); box-shadow: inset 3px 0 0 var(--s-acento); }
+.selector-cuenta-lista li .nombre { font-weight: 600; }
+.selector-cuenta-lista li.vacia { cursor: default; }
+.selector-cuenta-ya { margin-left: auto; padding: 1px 7px; font-size: 11px; white-space: nowrap; border-radius: 999px; background: var(--s-fondo-2); color: var(--s-texto-suave); }
+
+/* Acceso de cada persona en la lista de modelos */
+.chip-acceso { padding: 1px 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; border-radius: 999px; background: var(--s-fondo-2); color: var(--s-texto-suave); }
+.chip-acceso.acceso-propietario { color: var(--s-acento); }
+.chip-acceso.acceso-editor { color: var(--s-exito); }
+
+/* Editor o publicado: el selector de la cinta y la vista publicada */
+.selector-modo { display: inline-flex; padding: 2px; border: 1px solid var(--s-borde-fuerte); border-radius: 999px; background: var(--s-superficie-2); }
+.selector-modo button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: none; color: var(--s-texto-suave); border: 0; border-radius: 999px; }
+.selector-modo button:hover { color: var(--s-texto); }
+.selector-modo button[aria-pressed="true"] { background: var(--s-acento); color: var(--s-acento-texto); }
+.selector-modo button[aria-pressed="true"] .icono .a { stroke: currentColor; }
+.selector-modo button:focus-visible { outline: 2px solid var(--s-foco-ext); outline-offset: 1px; }
+.cinta-titulo { margin: 0; padding: .45rem .6rem; font-size: 16px; font-weight: 600; }
+.chip-lectura { padding: 2px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; background: var(--s-fondo-2); color: var(--s-texto-suave); }
+.aviso-publicado { margin-bottom: 8px; padding: 7px 12px; font-size: 12.5px; background: var(--s-acento-sutil); border-left: 3px solid var(--s-acento); border-radius: var(--radio-sm); }
+
+/* Crear relaciones: aviso al elegir una columna, botón «+ Relación» y la ventana con las dos tablas */
+.pista-conectar { position: absolute; z-index: 7; top: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  max-width: calc(100% - 200px); margin: 0; padding: 6px 12px; font-size: 12.5px; background: var(--s-superficie); border: 1px solid var(--s-acento);
+  border-radius: 999px; box-shadow: var(--s-sombra-2); }
+.boton-nueva-relacion { position: absolute; z-index: 6; top: 10px; left: 12px; box-shadow: var(--s-sombra-pastilla); }
+dialog.asistente.dialogo.ancho { width: min(880px, calc(100vw - 24px)); }
+.dos-tablas { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: start; margin: 8px 0 12px; }
+.union-tablas { align-self: center; font-size: 22px; color: var(--s-acento); }
+.selector-campo { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.selector-campo legend { padding: 0 4px; font-weight: 600; font-size: 12.5px; }
+.selector-campo .campo { margin-bottom: 6px; }
+.selector-campo input[type="search"], .selector-campo select { width: 100%; }
+.lista-campos { max-height: 220px; overflow: auto; margin: 0; padding: 2px; list-style: none; border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.lista-campos li.suave { padding: 6px 8px; font-size: 12px; }
+.lista-campos button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 8px; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+  background: none; color: var(--s-texto); border: 0; border-radius: 4px; }
+.lista-campos button:hover { background: var(--s-fondo-2); }
+.lista-campos li[aria-selected="true"] button { background: var(--s-acento-sutil); box-shadow: inset 3px 0 0 var(--s-acento); font-weight: 600; }
+.lista-campos .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campo-elegido { margin: 6px 0 0; font-size: 12.5px; }
+.dialogo .ficha-cardinalidad { box-shadow: none; }
+
+/* Colores de las fórmulas, iguales en el editor y en la explicación: cálculos, campos, medidas, textos y números. */
+:root {
+  --c-calculo: var(--s-serie-2); --c-campo-texto: var(--s-thead-texto); --c-campo-fondo: var(--s-thead);
+  --c-medida: var(--s-serie-10); --c-literal: var(--s-serie-3); --c-numero: var(--s-serie-6);
+}
+
+/* Medidas: la fórmula dicha de forma sencilla */
+.explicacion-medida { display: grid; gap: 8px; padding: 18px 18px 16px; background: var(--s-superficie-2); border: 1px solid var(--s-borde); border-radius: var(--radio-sm); }
+.formula-sencilla { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: 18px; line-height: 1.5; }
+.f-campo { display: inline-flex; flex-direction: column; align-items: center; padding: 3px 12px; font-weight: 600; line-height: 1.25;
+  background: var(--s-thead); color: var(--s-thead-texto); border: 1px solid var(--s-thead-borde); border-radius: 7px; }
+.f-campo small { font-size: 10.5px; font-weight: 400; opacity: .85; }
+.f-op { font-size: 26px; font-weight: 700; line-height: 1; color: var(--s-acento); }
+.f-medida { padding: 3px 12px; font: inherit; font-weight: 600; cursor: pointer; background: var(--s-superficie); color: var(--c-medida); border: 1px dashed var(--c-medida); border-radius: 7px; }
+.f-medida:hover { border-style: solid; }
+.f-valor { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-numero); }
+.f-texto { font-size: 15px; font-weight: 600; color: var(--c-calculo); }
+.frase-medida { margin: 0 0 6px; font-size: 14.5px; }
+
+/* Editor de fórmulas: el texto se pinta coloreado debajo de un cuadro transparente que conserva el cursor y la selección */
+.campo-formula { display: grid; gap: 0; }
+.formula-caja { position: relative; }
+.formula-color, .formula-texto { box-sizing: border-box; margin: 0; padding: 9px 11px; font-family: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 13.5px; font-weight: 400; line-height: 1.6; letter-spacing: 0; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid transparent; }
+.formula-color { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--s-texto); background: var(--s-superficie); border-radius: var(--radio-sm); }
+.formula-espejo { visibility: hidden; background: none; }
+.formula-texto { position: relative; display: block; width: 100%; min-height: 104px; resize: vertical; color: transparent; caret-color: var(--s-texto);
+  background: transparent; border-color: var(--s-borde-fuerte); border-radius: var(--radio-sm); }
+.formula-texto::placeholder { color: var(--s-texto-suave); }
+.formula-texto:focus { outline: 2px solid var(--s-foco-ext); outline-offset: 1px; border-color: var(--s-acento); }
+.tk-funcion { color: var(--c-calculo); }
+.tk-desconocida { color: var(--s-error); text-decoration: underline wavy var(--s-error); }
+.tk-campo { color: var(--c-campo-texto); background: var(--c-campo-fondo); border-radius: 3px; }
+.tk-tabla { color: var(--c-campo-texto); }
+.tk-medida { color: var(--c-medida); }
+.tk-texto { color: var(--c-literal); }
+.tk-numero { color: var(--c-numero); }
+.tk-operador { color: var(--s-acento); }
+.tk-parentesis { color: var(--s-texto-suave); }
+
+.sugerencias { position: absolute; z-index: 20; width: 380px; max-width: calc(100% - 8px); max-height: 270px; overflow: auto; margin: 0; padding: 4px; list-style: none;
+  background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: var(--radio-sm); box-shadow: var(--s-sombra-2); }
+.sugerencia { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; border-radius: 4px; }
+.sugerencia[aria-selected="true"] { background: var(--s-acento-sutil); box-shadow: inset 3px 0 0 var(--s-acento); }
+.icono-sug { font-weight: 800; text-align: center; }
+.etiqueta-sug { overflow: hidden; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.detalle-sug { overflow: hidden; font-size: 11.5px; color: var(--s-texto-suave); text-overflow: ellipsis; white-space: nowrap; }
+.tipo-funcion .icono-sug, .tipo-funcion .etiqueta-sug { color: var(--c-calculo); }
+.tipo-campo .icono-sug, .tipo-campo .etiqueta-sug, .tipo-tabla .icono-sug { color: var(--c-campo-texto); }
+.tipo-medida .icono-sug, .tipo-medida .etiqueta-sug { color: var(--c-medida); }
+.ayuda-formula { display: grid; gap: 2px; min-height: 32px; margin-top: 6px; padding: 6px 10px; font-size: 12px; background: var(--s-fondo-2); border-radius: var(--radio-sm); }
+.ayuda-formula .firma { font-size: 13px; }
+.ayuda-formula code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+.arg-actual { font-weight: 800; text-decoration: underline 2px var(--s-acento); text-underline-offset: 3px; }
+.ayuda-formula kbd { padding: 0 4px; font: inherit; font-size: 11px; background: var(--s-superficie); border: 1px solid var(--s-borde-fuerte); border-radius: 3px; }
+.ejemplos-formula { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+.ejemplos-formula .rotulo { flex-basis: 100%; }
+.ejemplo { display: grid; gap: 1px; max-width: 300px; padding: 4px 9px; font: inherit; font-size: 11.5px; text-align: left; cursor: pointer;
+  background: var(--s-superficie-2); color: var(--s-texto); border: 1px solid var(--s-borde); border-radius: 6px; }
+.ejemplo:hover { border-color: var(--s-acento); }
+.ejemplo code { overflow: hidden; font-size: 11px; color: var(--c-calculo); text-overflow: ellipsis; white-space: nowrap; }
+.formula-medida { margin-top: 14px; }
+.formula-medida summary { cursor: pointer; font-size: 12.5px; color: var(--s-texto-suave); }
+.formula-medida pre { margin: 8px 0 0; white-space: pre-wrap; }
+.editar-medida { display: grid; gap: 2px; margin-top: 10px; }
+.editar-medida .campo { margin-bottom: 8px; }
+.fila-campos { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 10px; }
+
+@media (max-width: 900px) {
+  .editor-con-carril, .vista-lista { grid-template-columns: minmax(0, 1fr); }
+  .carril-vistas { position: static; flex-direction: row; justify-content: center; }
+  .carril-vistas button.separado { margin: 0 0 0 9px; }
+  .carril-vistas button.separado::before { top: 6px; bottom: 6px; left: -6px; right: auto; width: 1px; height: auto; }
+  .lista-lateral { position: static; max-height: 240px; }
+  .fila-campos, .dos-tablas { grid-template-columns: minmax(0, 1fr); }
+  .union-tablas { justify-self: center; transform: rotate(90deg); }
+  .pista-conectar { max-width: calc(100% - 24px); top: 52px; }
+}

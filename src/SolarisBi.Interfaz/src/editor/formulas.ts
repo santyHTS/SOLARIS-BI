@@ -29,19 +29,19 @@ export function operandos(medidas: Medida[], elementos: Elemento[]): Operando[] 
   return [
     ...medidas.map(m => ({ valor: `m:${m.nombre}`, texto: m.nombre, formula: `[${m.nombre}]` })),
     ...elementos.filter(e => e.clase === "campo" && esNumero(e.tipo))
-      .map(e => ({ valor: `c:${e.nombre}`, texto: `Suma de ${e.nombre}`, formula: `SUM(${referenciaCampo(e.nombre)})` })),
+      .map(e => ({ valor: `c:${e.nombre}`, texto: `Suma de ${e.nombre}`, formula: `suma(${referenciaCampo(e.nombre)})` })),
   ];
 }
 
-const FUNCION: Partial<Record<Operacion, string>> = { suma: "SUM", promedio: "AVERAGE", minimo: "MIN", maximo: "MAX", distintos: "DISTINCTCOUNT" };
+const FUNCION: Partial<Record<Operacion, string>> = { suma: "suma", promedio: "promedio", minimo: "minimo", maximo: "maximo", distintos: "distintos" };
 
-/** La fórmula que sale de lo elegido en el asistente, o null si todavía falta algo. */
+/** La fórmula (en español) que sale de lo elegido en el asistente, o null si todavía falta algo. Dividir entre 0 no da error. */
 export function construirFormula(a: Asistente, lista: Operando[]): string | null {
   if (a.operacion === "libre") return null;
-  if (a.operacion === "filas") return a.tabla ? `COUNTROWS(${citarTabla(a.tabla)})` : null;
+  if (a.operacion === "filas") return a.tabla ? `filas(${citarTabla(a.tabla)})` : null;
   if (a.operacion === "division" || a.operacion === "porcentaje") {
     const n = lista.find(x => x.valor === a.numerador), d = lista.find(x => x.valor === a.denominador);
-    return n && d ? `DIVIDE(${n.formula}, ${d.formula})` : null;
+    return n && d ? `${n.formula} / ${d.formula}` : null;
   }
   return a.columna ? `${FUNCION[a.operacion]}(${referenciaCampo(a.columna)})` : null;
 }
