@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Catalogo, DefinicionModelo, Medida } from "../api";
 import { consultaDe } from "../visuales/consulta";
 import { MarcoVisual } from "../visuales/MarcoVisual";
@@ -139,6 +139,23 @@ export function VistaInforme(p: Props) {
   const colocarCajas = (id: string, cajas: Cajas) => cambiarVisuales(l => ponerCajas(l, asentar({ ...cajasDe(l), ...cajas }, id)));
   const ponerCaja = (v: Visual, c: Caja) => cambiarVisuales(l => cambiarCaja(l, v.id, ajustar(c, v.tipo), libre));
 
+  // Teclado del editor, en toda la ventana (el foco no tiene por qué estar dentro del informe): Esc deselecciona y
+  // Supr quita lo seleccionado. No actúa mientras se escribe en un campo, con un diálogo abierto o editando una fórmula.
+  const teclado = useRef({ seleccion, formula, puedeEditar: p.puedeEditar && !p.publicado, quitar: quitarVarios, soltar: () => elegir(null) });
+  useEffect(() => { teclado.current = { seleccion, formula, puedeEditar: p.puedeEditar && !p.publicado, quitar: quitarVarios, soltar: () => elegir(null) }; });
+  useEffect(() => {
+    const pulsar = (e: KeyboardEvent) => {
+      const t = teclado.current;
+      if (!t.puedeEditar || !t.seleccion.length || t.formula || e.defaultPrevented) return;
+      const destino = e.target instanceof Element ? e.target : null;
+      if (destino?.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") t.soltar();
+      else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); t.quitar(t.seleccion); }
+    };
+    window.addEventListener("keydown", pulsar);
+    return () => window.removeEventListener("keydown", pulsar);
+  }, []);
+
   const efectivo = (v: Visual) => visualEfectivo(v, vista.elecciones[v.id] ?? 0);
 
   /** La lista de un filtro solo recibe los filtros que pueden llegar a su tabla. */
@@ -225,7 +242,6 @@ export function VistaInforme(p: Props) {
         {p.sucio && !p.publicado && <div className="aviso atencion">Hay cambios sin guardar en el modelo: los visuales calculan con la última versión guardada.</div>}
         <div className={hoja ? `informe-lienzo hoja hoja-${pagina.formato.orientacion}` : "informe-lienzo ancho-completo"}
           style={hoja ? { aspectRatio: `${hoja.ancho} / ${hoja.alto}` } : undefined}
-          onClick={e => { if (/(informe-lienzo|lienzo-libre)/.test((e.target as Element).getAttribute("class") ?? "")) elegir(null); }}
           onDragOver={e => { if (p.puedeEditar && e.dataTransfer.types.includes(FORMATO_ARRASTRE)) e.preventDefault(); }}
           onDrop={e => {
             const x = p.puedeEditar ? leerArrastre(e.dataTransfer) : null;
@@ -266,11 +282,14 @@ export function VistaInforme(p: Props) {
   // Vista publicada: las páginas arriba, como pestañas, y debajo el informe.
   if (p.publicado) return <div className="informe-publicado">{paginas}{cuerpo}</div>;
 
-  // Teclado del lienzo: Esc deselecciona; Supr quita lo seleccionado (salvo si se está escribiendo en un campo).
-  function teclas(e: React.KeyboardEvent) {
-    const escribiendo = (e.target as Element).closest("input, textarea, select, [contenteditable]");
-    if (e.key === "Escape" && seleccion.length && !formula) elegir(null);
-    else if (e.key === "Delete" && seleccion.length && !escribiendo && !formula) quitarVarios(seleccion);
+  /**
+   * Un clic en el informe fuera de cualquier gráfico lo deselecciona todo. No cuentan las barras, los filtros, los menús
+   * ni los botones (las herramientas de alinear necesitan lo seleccionado).
+   */
+  function clicFuera(e: React.MouseEvent) {
+    const t = e.target as Element;
+    if (!seleccion.length || t.closest(".caja, .barra-herramientas, .paginas, .tarjeta-filtros, .franja, .formato-pagina-panel, .aviso-datos, button, input, select, textarea, a, label, dialog")) return;
+    elegir(null);
   }
   const ids = seleccion.filter(id => delLienzo.some(v => v.id === id));
   const organizarBarra = (
@@ -287,7 +306,7 @@ export function VistaInforme(p: Props) {
   // Editor: Configuración fija a la izquierda y Datos fija a la derecha; el informe en medio, sin que nada lo tape.
   // Plegados, cada uno es una pestaña estrecha en su lado.
   return (
-    <div className="informe informe-flotantes" onKeyDown={teclas}>
+    <div className="informe informe-flotantes">
       {p.puedeEditar && <div className={`flotante flotante-izq${sinConfig ? " plegado" : ""}`}>{sinConfig
         ? <Franja titulo="Configuración" lado="izquierda" abrir={plegarConfig} />
         : <PanelConfiguracion modeloId={p.modeloId} version={version} def={p.def} elementos={elementos} informe={p.informe}
@@ -300,7 +319,7 @@ export function VistaInforme(p: Props) {
         : <PanelDatos def={p.def} catalogo={p.catalogo} elementos={elementos} seleccionado={seleccionado} alElegir={elegirElemento}
             alObtenerDatos={() => p.alObtenerDatos()} alNuevaMedida={() => trabajarFormula({ modo: "crear" })} plegar={plegarDatos} />}</div>}
 
-      <div className="informe-centro">
+      <div className="informe-centro" onClick={clicFuera}>
         {p.puedeEditar && (
           <BarraHerramientas anadir={t => anadir(visualNuevo(t))} nuevaMedida={() => trabajarFormula({ modo: "crear" })}
             organizar={() => cambiarVisuales(organizar)} hayVisuales={delLienzo.length > 0}>{organizarBarra}</BarraHerramientas>

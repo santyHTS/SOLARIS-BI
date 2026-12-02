@@ -48,7 +48,9 @@ export function LienzoLibre(p: Props) {
   const [recuadro, setRecuadro] = useState<Recuadro | null>(null);
   const actual = useRef<Gesto | null>(null);
   const marco = useRef<Recuadro | null>(null);
-  const ignorarClic = useRef(false);
+  // Hasta cuándo se ignora el clic que llega al soltar (un arrastre o un recuadro no es un clic).
+  const ignorarHasta = useRef(0);
+  const ignorando = () => Date.now() < ignorarHasta.current;
   const apilado = ancho > 0 && ancho < ANCHO_APILADO;
   const movible = editable && !apilado;
   const columna = ancho / COLUMNAS;
@@ -86,8 +88,7 @@ export function LienzoLibre(p: Props) {
       setGesto(null);
       if (!g?.movido) return;
       // El clic que llega al soltar no cuenta como pulsación dentro del visual.
-      ignorarClic.current = true;
-      window.setTimeout(() => { ignorarClic.current = false; }, 0);
+      ignorarHasta.current = Date.now() + 400;
       if (guardar) datos.current.props.alColocar(g.id, datos.current.resultado(datos.current.base, g));
     };
     const soltar = () => terminar(true);
@@ -125,31 +126,44 @@ export function LienzoLibre(p: Props) {
     if (destino.closest(".visual-cab") && !destino.closest("button:not(.boton-titulo), select, input, .menu-visual")) arrancar(e, v, null);
   }
 
-  /** Arrastrar sobre el lienzo vacío dibuja un recuadro: al soltar, se selecciona lo que toque. */
+  /**
+   * Arrastrar sobre el lienzo vacío dibuja un recuadro y va seleccionando, en vivo, lo que toque (con su grupo).
+   * Con Ctrl o Mayús se suma a lo que ya había. Un clic sin arrastrar en el lienzo vacío lo deselecciona todo.
+   */
+  const previa = useRef<string[]>([]);
   function empezarRecuadro(e: React.PointerEvent<HTMLDivElement>) {
     if (!movible || e.button !== 0 || e.target !== e.currentTarget) return;
+    e.preventDefault(); // que el arrastre no marque el texto de los gráficos
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     marco.current = { x0: x, y0: y, x1: x, y1: y };
+    previa.current = e.ctrlKey || e.metaKey || e.shiftKey ? seleccionados : [];
     e.currentTarget.setPointerCapture(e.pointerId);
   }
+  const tocados = (m: Recuadro) => {
+    const ids = enMarco(vista, {
+      x: Math.min(m.x0, m.x1) / columna, y: Math.min(m.y0, m.y1) / fila, w: Math.abs(m.x1 - m.x0) / columna, h: Math.abs(m.y1 - m.y0) / fila,
+    });
+    return [...new Set([...previa.current, ...ids.flatMap(p.grupoDe)])];
+  };
+  const arrastrado = (m: Recuadro) => Math.abs(m.x1 - m.x0) > 4 || Math.abs(m.y1 - m.y0) > 4;
   function moverRecuadro(e: React.PointerEvent<HTMLDivElement>) {
     const m = marco.current;
     if (!m) return;
     const r = e.currentTarget.getBoundingClientRect();
     marco.current = { ...m, x1: e.clientX - r.left, y1: e.clientY - r.top };
-    if (Math.abs(marco.current.x1 - m.x0) > 4 || Math.abs(marco.current.y1 - m.y0) > 4) setRecuadro(marco.current);
+    if (!arrastrado(marco.current)) return;
+    setRecuadro(marco.current);
+    const ids = tocados(marco.current);
+    if (ids.join() !== seleccionados.join()) p.alSeleccionar(ids);
   }
   function terminarRecuadro() {
     const m = marco.current;
     marco.current = null;
     setRecuadro(null);
-    if (!m || (Math.abs(m.x1 - m.x0) <= 4 && Math.abs(m.y1 - m.y0) <= 4)) return;
-    const x = Math.min(m.x0, m.x1) / columna, y = Math.min(m.y0, m.y1) / fila;
-    const ids = enMarco(vista, { x, y, w: Math.abs(m.x1 - m.x0) / columna, h: Math.abs(m.y1 - m.y0) / fila });
-    p.alSeleccionar([...new Set(ids.flatMap(p.grupoDe))]);
-    ignorarClic.current = true;
-    window.setTimeout(() => { ignorarClic.current = false; }, 0);
+    if (!m) return;
+    p.alSeleccionar(arrastrado(m) ? tocados(m) : previa.current);
+    ignorarHasta.current = Date.now() + 400;
   }
 
   function teclado(e: React.KeyboardEvent, v: Visual) {
@@ -172,9 +186,13 @@ export function LienzoLibre(p: Props) {
   const sombraDestino = gesto?.movido && !libre;
 
   return (
-    <div ref={ref} className={`lienzo-libre ${apilado ? "apilado" : ""} ${gesto?.movido ? "en-gesto" : ""} ${libre ? "colocacion-libre" : ""}`}
+    <div ref={ref} className={`lienzo-libre ${apilado ? "apilado" : ""} ${gesto?.movido ? "en-gesto" : ""} ${libre ? "colocacion-libre" : ""} ${recuadro ? "con-recuadro" : ""}`}
       style={apilado ? undefined : { height: alto }}
-      onPointerDown={empezarRecuadro} onPointerMove={moverRecuadro} onPointerUp={terminarRecuadro} onPointerCancel={terminarRecuadro}>
+      onPointerDown={empezarRecuadro} onPointerMove={moverRecuadro} onPointerUp={terminarRecuadro} onPointerCancel={terminarRecuadro}
+      // El navegador empieza a marcar texto en el «mousedown», no en el «pointerdown»: se evita en el lienzo vacío.
+      onMouseDown={e => { if (movible && e.target === e.currentTarget) e.preventDefault(); }}
+      // El clic que llega al terminar un recuadro o un arrastre no debe llegar al informe (que lo tomaría por «clic fuera»).
+      onClickCapture={e => { if (ignorando()) { e.stopPropagation(); e.preventDefault(); } }}>
       {ancho > 0 && sombraDestino && <div className="caja-destino" style={enPixeles(vista[gesto.id], columna, fila)} aria-hidden="true" />}
       {ancho > 0 && visuales.map((v, i) => {
         const arrastrando = gesto?.movido && (gesto.id === v.id || (libre && !gesto.asa && gesto.juntos.includes(v.id)));
@@ -187,7 +205,7 @@ export function LienzoLibre(p: Props) {
         return (
           <div key={v.id} className={`caja ${elegido ? "seleccionada" : ""} ${elegido && seleccionados.length > 1 ? "en-seleccion" : ""} ${v.grupo ? "en-grupo" : ""} ${arrastrando ? "arrastrando" : ""} ${movible ? "movible" : ""}`}
             style={estilo} onPointerDown={e => desdeCabecera(e, v)}
-            onClickCapture={e => { if (ignorarClic.current) { e.stopPropagation(); e.preventDefault(); } }}>
+            onClickCapture={e => { if (ignorando()) { e.stopPropagation(); e.preventDefault(); } }}>
             {p.children(v)}
             {movible && (
               <>

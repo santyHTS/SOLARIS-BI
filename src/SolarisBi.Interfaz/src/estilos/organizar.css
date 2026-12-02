@@ -57,3 +57,7 @@
 .fila-medida-acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .fila-medida-acciones select { flex: 1 1 140px; min-width: 0; font-size: 12px; }
 .anadir-medida { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+
+/* Mientras se arrastra un recuadro o se mueve un gráfico no se marca texto. */
+.lienzo-libre.con-recuadro, .lienzo-libre.en-gesto, .lienzo-libre.con-recuadro *, .lienzo-libre.en-gesto * { user-select: none; }
+.lienzo-libre.con-recuadro { cursor: crosshair; }
